@@ -9,6 +9,7 @@ import {
   FaProjectDiagram,
   FaTools,
   FaUser,
+  FaNewspaper,
 } from "react-icons/fa";
 
 export interface MenuItem {
@@ -32,6 +33,7 @@ export const siteConfig = {
   menu: [
     { label: "Home", href: "/", icon: FaHome },
     { label: "Blog", href: "/category/blog", icon: FaPenNib },
+    { label: "News", href: "/news", icon: FaNewspaper },
     { label: "Philosophy", href: "/category/philosophy", icon: FaBookOpen },
     { label: "Projects", href: "/projects", icon: FaProjectDiagram },
     { label: "Workshop", href: "/workshop", icon: FaTools },
