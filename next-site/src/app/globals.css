@@ -239,3 +239,16 @@ html[data-mode="vintage"] [data-vintage-nav] {
 html[data-mode="vintage"] [data-vintage-footer-nav] {
   display: block !important;
 }
+
+/* Serif display utility used by embedded editorial apps (/news) */
+.font-serif-display {
+  font-family: Georgia, Cambria, "Times New Roman", Times, serif;
+}
+
+/* Embedded app cards (/spend, /news) stay crisp white with vintage borders in vintage mode */
+html[data-mode="vintage"] [data-spend-card],
+html[data-mode="vintage"] [data-news-card] {
+  background: #ffffff !important;
+  border: 1px solid var(--vintage-rule) !important;
+}
+
