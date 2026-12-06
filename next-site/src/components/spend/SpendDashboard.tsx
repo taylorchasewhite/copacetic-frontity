@@ -153,7 +153,7 @@ export function SpendDashboard() {
     : invoices;
 
   return (
-    <div className="mx-auto w-[92%] max-w-[1150px] space-y-6 py-6 sm:py-8">
+    <div data-app-surface="spend" className="mx-auto w-[92%] max-w-[1150px] space-y-6 py-6 sm:py-8">
       <section data-spend-card className="border border-[#d4dcd9] bg-white px-5 pt-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-4 pb-4">
           <div className="flex items-center gap-3">
@@ -259,6 +259,7 @@ export function SpendDashboard() {
             <button
               key={id}
               type="button"
+              data-tab-btn={tab === id ? 'active' : 'inactive'}
               onClick={() => setTab(id)}
               className={`inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition ${
                 tab === id

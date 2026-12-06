@@ -253,18 +253,18 @@ export function NewsBriefing() {
   }
 
   return (
-    <div className="mx-auto w-[92%] max-w-[1040px] space-y-6 py-6 sm:py-8">
-      <section data-news-card className="rounded-md border border-primary-100 bg-white px-6 pt-6 shadow-sm">
+    <div data-app-surface="news" className="mx-auto w-[92%] max-w-[1040px] space-y-6 py-6 sm:py-8">
+      <section data-news-header className="rounded-md border border-primary-100 bg-white px-6 pt-6 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-4 pb-5">
           <div className="flex items-center gap-3.5">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#e6f3fe] text-[#0085f2]">
+            <div data-badge className="flex h-11 w-11 items-center justify-center rounded-md bg-accent-50 text-accent-600">
               <Headphones className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#6d7972]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary-400">
                 Audio Briefing &amp; Curated Feed
               </p>
-              <h1 className="font-serif-display text-2xl text-[#232924] sm:text-3xl">
+              <h1 className="font-heading text-2xl font-semibold text-primary-800 sm:text-3xl">
                 Daily News Briefing
               </h1>
             </div>
@@ -326,17 +326,18 @@ export function NewsBriefing() {
           </div>
         </div>
 
-        <div className="-mx-6 flex gap-1 border-t border-slate-100 px-6">
+        <div className="-mx-6 flex gap-1 border-t border-primary-100 px-6">
           <button
             type="button"
+            data-tab-btn={tab === 'briefing' ? 'active' : 'inactive'}
             onClick={() => {
               setTab('briefing');
               closeDigest();
             }}
             className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition ${
               tab === 'briefing'
-                ? 'border-[#0085f2] text-[#0085f2]'
-                : 'border-transparent text-[#6d7972] hover:text-[#323c34]'
+                ? 'border-accent-500 text-accent-600'
+                : 'border-transparent text-primary-400 hover:text-primary-800'
             }`}
           >
             <Newspaper className="h-4 w-4" />
@@ -346,11 +347,12 @@ export function NewsBriefing() {
           {user && (
             <button
               type="button"
+              data-tab-btn={tab === 'settings' ? 'active' : 'inactive'}
               onClick={() => setTab('settings')}
               className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition ${
                 tab === 'settings'
-                  ? 'border-[#0085f2] text-[#0085f2]'
-                  : 'border-transparent text-[#6d7972] hover:text-[#323c34]'
+                  ? 'border-accent-500 text-accent-600'
+                  : 'border-transparent text-primary-400 hover:text-primary-800'
               }`}
             >
               <Settings className="h-4 w-4" />
@@ -392,13 +394,12 @@ export function NewsBriefing() {
               {digests.map((digest) => (
                 <article
                   key={digest.id}
-                  data-news-card
                   className="rounded-md border border-primary-100 bg-white p-6 shadow-sm transition hover:border-accent-200 hover:shadow-md sm:p-7"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-[#6d7972]">
-                        <span className="rounded-full bg-[#e6f3fe] px-2.5 py-0.5 font-semibold text-[#006fb4]">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-primary-400">
+                        <span className="rounded-full bg-accent-50 px-2.5 py-0.5 font-medium text-accent-700">
                           {digest.frequency} Edition
                         </span>
                         <span>{digest.editionDate}</span>
@@ -413,11 +414,12 @@ export function NewsBriefing() {
                           </>
                         )}
                       </div>
-                      <h2 className="font-serif-display mt-2.5 text-2xl text-[#232924] sm:text-3xl">
+                      <h2 className="font-heading mt-2.5 text-xl font-semibold text-primary-800 sm:text-2xl">
                         <button
                           type="button"
+                          data-link-btn
                           onClick={() => openDigest(digest.id)}
-                          className="text-left transition hover:text-[#0085f2]"
+                          className="text-left transition hover:text-accent-500"
                         >
                           {digest.title}
                         </button>
@@ -456,10 +458,10 @@ export function NewsBriefing() {
                   )}
 
                   {digest.hasAudio && (
-                    <div className="mt-4 rounded-xl border border-slate-200/80 bg-[#f8fafd] p-4">
-                      <div className="mb-2 flex items-center justify-between text-xs font-medium text-[#323c34]">
+                    <div data-news-panel className="mt-4 rounded-md border border-primary-100 bg-primary-50/40 p-4">
+                      <div className="mb-2 flex items-center justify-between text-xs font-medium text-primary-700">
                         <span className="inline-flex items-center gap-1.5">
-                          <Volume2 className="h-4 w-4 text-[#0085f2]" />
+                          <Volume2 className="h-4 w-4 text-accent-500" />
                           Listen to Briefing ({Math.max(1, Math.round(digest.audioDurationSeconds / 60))} min)
                         </span>
                       </div>
@@ -467,11 +469,12 @@ export function NewsBriefing() {
                     </div>
                   )}
 
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-primary-100 pt-4">
                     <button
                       type="button"
+                      data-link-btn
                       onClick={() => openDigest(digest.id)}
-                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0085f2] transition hover:text-[#006fb4]"
+                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent-600 transition hover:text-accent-700"
                     >
                       {digest.stories.length > 0
                         ? `Open Briefing & ${digest.stories.length} Articles`
@@ -506,11 +509,11 @@ export function NewsBriefing() {
                 )}
               </div>
 
-              <section data-news-card className="rounded-md border border-primary-100 bg-white p-6 shadow-sm sm:p-7">
+              <section className="rounded-md border border-primary-100 bg-white p-6 shadow-sm sm:p-7">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-[#6d7972]">
-                      <span className="rounded-full bg-[#e6f3fe] px-2.5 py-0.5 font-semibold text-[#006fb4]">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-primary-400">
+                      <span className="rounded-full bg-accent-50 px-2.5 py-0.5 font-medium text-accent-700">
                         {activeDigest.frequency} Edition
                       </span>
                       <span>{activeDigest.editionDate}</span>
@@ -519,13 +522,13 @@ export function NewsBriefing() {
                       <span>·</span>
                       <span>Profile v{activeDigest.profileVersionUsed}</span>
                     </div>
-                    <h2 className="font-serif-display mt-2.5 text-2xl text-[#232924] sm:text-3xl">
+                    <h2 className="font-heading mt-2.5 text-2xl font-semibold text-primary-800 sm:text-3xl">
                       {activeDigest.title}
                     </h2>
                   </div>
                 </div>
 
-                <p className="mt-3 text-[15px] leading-relaxed text-[#555f58]">{activeDigest.summaryMarkdown}</p>
+                <p className="mt-3 text-[15px] leading-relaxed text-primary-600">{activeDigest.summaryMarkdown}</p>
 
                 {activeDigest.status === 'Generating' && (
                   <div className="mt-4 flex items-center gap-3 rounded-2xl border border-[#0085f2]/20 bg-[#e6f3fe]/60 px-4 py-3 text-sm text-[#004f82]">
@@ -541,16 +544,17 @@ export function NewsBriefing() {
                 )}
 
                 {activeDigest.hasAudio && (
-                  <div className="mt-5 rounded-2xl border border-slate-200/80 bg-[#f8fafd] p-4">
-                    <div className="mb-2.5 flex items-center justify-between text-xs font-medium text-[#323c34]">
+                  <div data-news-panel className="mt-5 rounded-md border border-primary-100 bg-primary-50/40 p-4">
+                    <div className="mb-2.5 flex items-center justify-between text-xs font-medium text-primary-700">
                       <span className="inline-flex items-center gap-1.5">
-                        <Volume2 className="h-4 w-4 text-[#0085f2]" />
+                        <Volume2 className="h-4 w-4 text-accent-500" />
                         Listen to Briefing ({Math.max(1, Math.round(activeDigest.audioDurationSeconds / 60))} min)
                       </span>
                       <button
                         type="button"
+                        data-link-btn
                         onClick={() => setShowScript((s) => !s)}
-                        className="font-semibold text-[#0085f2] hover:underline"
+                        className="font-semibold text-accent-600 hover:underline"
                       >
                         {showScript ? 'Hide transcript' : 'Read transcript'}
                       </button>
@@ -646,21 +650,20 @@ export function NewsBriefing() {
                 {filteredStories.map((story) => (
                   <article
                     key={story.id}
-                    data-news-card
                     className="rounded-md border border-primary-100 bg-white p-5 shadow-sm transition hover:border-accent-200 hover:shadow-md sm:p-6"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-[#6d7972]">
-                          <span className="font-semibold text-[#323c34]">{story.sourceName}</span>
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-primary-400">
+                          <span className="font-semibold text-primary-700">{story.sourceName}</span>
                           {story.tags.map((t) => (
-                            <span key={t} className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold" style={{ backgroundColor: `${tagColor(t)}16`, color: tagColor(t) }}>
+                            <span key={t} data-badge className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold" style={{ backgroundColor: `${tagColor(t)}16`, color: tagColor(t) }}>
                               {t}
                             </span>
                           ))}
                         </div>
-                        <h3 className="font-serif-display mt-2 text-lg text-[#232924]">
-                          <a href={story.sourceUrl} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1.5 transition hover:text-[#0085f2]">
+                        <h3 className="font-heading mt-2 text-lg font-semibold text-primary-800">
+                          <a href={story.sourceUrl} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1.5 transition hover:text-accent-500">
                             {story.title}
                             <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-50" />
                           </a>

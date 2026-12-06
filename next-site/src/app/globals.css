@@ -245,10 +245,108 @@ html[data-mode="vintage"] [data-vintage-footer-nav] {
   font-family: Georgia, Cambria, "Times New Roman", Times, serif;
 }
 
-/* Embedded app cards (/spend, /news) stay crisp white with vintage borders in vintage mode */
-html[data-mode="vintage"] [data-spend-card],
-html[data-mode="vintage"] [data-news-card] {
-  background: #ffffff !important;
+/* ============================================================
+   Vintage mode support for embedded Next.js apps (/news, /spend)
+   ============================================================ */
+html[data-mode="vintage"] [data-app-surface] {
+  font-family: "Times New Roman", Georgia, serif !important;
+  color: var(--vintage-fg) !important;
+}
+
+/* /news follows the exact blog aesthetic: bare parchment + dashed dividers */
+html[data-mode="vintage"] [data-app-surface="news"] section,
+html[data-mode="vintage"] [data-app-surface="news"] article {
+  background: transparent !important;
+  border-color: var(--vintage-rule) !important;
+}
+
+html[data-mode="vintage"] [data-app-surface="news"] [data-news-header] {
+  border: none !important;
+  border-bottom: 2px solid var(--vintage-rule) !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+html[data-mode="vintage"] [data-app-surface="news"] [data-news-panel] {
+  background: #f5f2e8 !important;
   border: 1px solid var(--vintage-rule) !important;
+}
+
+/* /spend uses crisp vintage ledger boxes on parchment */
+html[data-mode="vintage"] [data-app-surface="spend"] [data-spend-card] {
+  background: #fbfaf6 !important;
+  border: 1px solid var(--vintage-rule) !important;
+  border-left-width: 1px !important;
+}
+
+html[data-mode="vintage"] [data-app-surface="spend"] table {
+  border-collapse: collapse !important;
+}
+
+html[data-mode="vintage"] [data-app-surface="spend"] thead {
+  background: #f3efe4 !important;
+  border-bottom: 2px solid var(--vintage-rule) !important;
+}
+
+html[data-mode="vintage"] [data-app-surface="spend"] th,
+html[data-mode="vintage"] [data-app-surface="spend"] td {
+  border-bottom: 1px solid var(--vintage-rule) !important;
+  color: var(--vintage-fg) !important;
+}
+
+/* Classic 90s form controls & buttons inside embedded apps */
+html[data-mode="vintage"] [data-app-surface] input:not([type="checkbox"]):not([type="radio"]),
+html[data-mode="vintage"] [data-app-surface] select,
+html[data-mode="vintage"] [data-app-surface] textarea {
+  background: #ffffff !important;
+  color: #111827 !important;
+  border: 1px solid #7f9db9 !important;
+  border-top-color: #404040 !important;
+  border-left-color: #404040 !important;
+  font-family: "Times New Roman", Georgia, serif !important;
+}
+
+html[data-mode="vintage"] [data-app-surface] button:not([data-tab-btn]):not([data-link-btn]) {
+  background: #ece9d8 !important;
+  color: #1a1a1a !important;
+  border: 1px solid #808080 !important;
+  border-top-color: #ffffff !important;
+  border-left-color: #ffffff !important;
+  box-shadow: inset -1px -1px 0 #404040 !important;
+  font-family: "Times New Roman", Georgia, serif !important;
+}
+
+html[data-mode="vintage"] [data-app-surface] button[data-link-btn] {
+  background: transparent !important;
+  border: none !important;
+  color: var(--vintage-link) !important;
+  text-decoration: underline !important;
+  font-family: "Times New Roman", Georgia, serif !important;
+}
+
+html[data-mode="vintage"] [data-app-surface] button[data-tab-btn] {
+  background: transparent !important;
+  color: var(--vintage-fg) !important;
+  font-family: "Times New Roman", Georgia, serif !important;
+}
+
+html[data-mode="vintage"] [data-app-surface] button[data-tab-btn="active"] {
+  border-bottom: 2px solid var(--vintage-link) !important;
+  color: var(--vintage-link) !important;
+  font-weight: 700 !important;
+}
+
+/* Flatten modern pastel badges/pills inside embedded apps */
+html[data-mode="vintage"] [data-app-surface] [data-badge] {
+  background: transparent !important;
+  color: var(--vintage-fg) !important;
+  border: 1px solid var(--vintage-rule) !important;
+  padding: 1px 6px !important;
+}
+
+/* Keep modal overlays readable on vintage background */
+html[data-mode="vintage"] [data-spend-modal] {
+  background: #fbfaf6 !important;
+  border: 2px solid #404040 !important;
 }
 
