@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  ArrowLeft,
+  ArrowRight,
   Check,
   Clock,
   ExternalLink,
@@ -44,7 +46,8 @@ export function NewsBriefing() {
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [tab, setTab] = useState<Tab>('briefing');
   const [digests, setDigests] = useState<NewsDigest[]>([]);
-  const [selectedDigestId, setSelectedDigestId] = useState<string>('');
+  const [selectedDigestId, setSelectedDigestId] = useState<string | null>(null);
+  const [deletingDigestId, setDeletingDigestId] = useState<string | null>(null);
   const [selectedTag, setSelectedTag] = useState<string>('');
   const [showScript, setShowScript] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -73,13 +76,14 @@ export function NewsBriefing() {
     try {
       const list = await api.getDigests();
       setDigests(list);
-      if (list.length > 0 && !selectedDigestId) {
-        setSelectedDigestId(list[0].id);
+      const urlDigest = new URLSearchParams(window.location.search).get('digest');
+      if (urlDigest && list.some((d) => d.id === urlDigest)) {
+        setSelectedDigestId(urlDigest);
       }
     } finally {
       setLoading(false);
     }
-  }, [selectedDigestId]);
+  }, []);
 
   const loadPrivate = useCallback(async () => {
     const [p, revs, fds, fbs] = await Promise.all([
@@ -115,9 +119,46 @@ export function NewsBriefing() {
   }, [hasGenerating]);
 
   const activeDigest = useMemo(
-    () => digests.find((d) => d.id === selectedDigestId) ?? digests[0] ?? null,
+    () => (selectedDigestId ? digests.find((d) => d.id === selectedDigestId) ?? null : null),
     [digests, selectedDigestId]
   );
+
+  function openDigest(id: string) {
+    setSelectedDigestId(id);
+    setSelectedTag('');
+    setShowScript(false);
+    const url = new URL(window.location.href);
+    url.searchParams.set('digest', id);
+    window.history.replaceState({}, '', url.toString());
+  }
+
+  function closeDigest() {
+    setSelectedDigestId(null);
+    setSelectedTag('');
+    setShowScript(false);
+    const url = new URL(window.location.href);
+    url.searchParams.delete('digest');
+    window.history.replaceState({}, '', url.toString());
+  }
+
+  async function handleDeleteDigest(digest: NewsDigest) {
+    if (!window.confirm(`Delete "${digest.title}" (${digest.editionDate})? This also removes its audio and stories.`)) {
+      return;
+    }
+    setDeletingDigestId(digest.id);
+    try {
+      await api.deleteDigest(digest.id);
+      setDigests((prev) => prev.filter((d) => d.id !== digest.id));
+      if (selectedDigestId === digest.id) {
+        closeDigest();
+      }
+      setToast(`Deleted "${digest.title}".`);
+    } catch (err) {
+      setToast(err instanceof Error ? `Delete failed: ${err.message}` : 'Delete failed');
+    } finally {
+      setDeletingDigestId(null);
+    }
+  }
 
   const allTags = useMemo(() => {
     if (!activeDigest) return [];
@@ -147,9 +188,9 @@ export function NewsBriefing() {
     try {
       const queued = await api.generateDigest();
       await loadPublic();
-      setSelectedDigestId(queued.id);
+      closeDigest();
       setTab('briefing');
-      setToast('Briefing generation started in the background — this page will update automatically once stories and audio are ready.');
+      setToast(`Briefing generation started for ${queued.editionDate} — this page will update automatically once stories and audio are ready.`);
     } catch (err) {
       setToast(err instanceof Error ? `Generation error: ${err.message}` : 'Generation failed');
     } finally {
@@ -288,7 +329,10 @@ export function NewsBriefing() {
         <div className="-mx-6 flex gap-1 border-t border-slate-100 px-6">
           <button
             type="button"
-            onClick={() => setTab('briefing')}
+            onClick={() => {
+              setTab('briefing');
+              closeDigest();
+            }}
             className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition ${
               tab === 'briefing'
                 ? 'border-[#0085f2] text-[#0085f2]'
@@ -331,7 +375,7 @@ export function NewsBriefing() {
             <div className="flex h-48 items-center justify-center">
               <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#0085f2] border-t-transparent" />
             </div>
-          ) : !activeDigest ? (
+          ) : digests.length === 0 ? (
             <section data-news-card className="rounded-md border border-primary-100 bg-white p-10 text-center shadow-sm">
               <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#e6f3fe] text-[#0085f2]">
                 <Headphones className="h-7 w-7" />
@@ -343,8 +387,125 @@ export function NewsBriefing() {
                   : 'Check back soon for the next scheduled briefing, or subscribe via Podcast RSS.'}
               </p>
             </section>
+          ) : !activeDigest ? (
+            <section className="space-y-4">
+              {digests.map((digest) => (
+                <article
+                  key={digest.id}
+                  data-news-card
+                  className="rounded-md border border-primary-100 bg-white p-6 shadow-sm transition hover:border-accent-200 hover:shadow-md sm:p-7"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-[#6d7972]">
+                        <span className="rounded-full bg-[#e6f3fe] px-2.5 py-0.5 font-semibold text-[#006fb4]">
+                          {digest.frequency} Edition
+                        </span>
+                        <span>{digest.editionDate}</span>
+                        <span>·</span>
+                        <span>Voice: {digest.voiceUsed}</span>
+                        <span>·</span>
+                        <span>Profile v{digest.profileVersionUsed}</span>
+                        {digest.stories.length > 0 && (
+                          <>
+                            <span>·</span>
+                            <span>{digest.stories.length} stories</span>
+                          </>
+                        )}
+                      </div>
+                      <h2 className="font-serif-display mt-2.5 text-2xl text-[#232924] sm:text-3xl">
+                        <button
+                          type="button"
+                          onClick={() => openDigest(digest.id)}
+                          className="text-left transition hover:text-[#0085f2]"
+                        >
+                          {digest.title}
+                        </button>
+                      </h2>
+                    </div>
+
+                    {user && (
+                      <button
+                        type="button"
+                        disabled={deletingDigestId === digest.id}
+                        onClick={() => handleDeleteDigest(digest)}
+                        title="Delete briefing"
+                        className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-3 py-1.5 text-xs font-medium text-[#6d7972] transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        {deletingDigestId === digest.id ? 'Deleting...' : 'Delete'}
+                      </button>
+                    )}
+                  </div>
+
+                  {digest.summaryMarkdown && (
+                    <p className="mt-3 text-[15px] leading-relaxed text-[#555f58]">{digest.summaryMarkdown}</p>
+                  )}
+
+                  {digest.status === 'Generating' && (
+                    <div className="mt-4 flex items-center gap-3 rounded-xl border border-[#0085f2]/20 bg-[#e6f3fe]/60 px-4 py-3 text-sm text-[#004f82]">
+                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-[#0085f2] border-t-transparent" />
+                      <span>Fetching RSS feeds, curating stories, and synthesizing audio briefing in the background…</span>
+                    </div>
+                  )}
+
+                  {digest.status === 'Failed' && digest.errorMessage && (
+                    <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+                      Generation failed: {digest.errorMessage}
+                    </div>
+                  )}
+
+                  {digest.hasAudio && (
+                    <div className="mt-4 rounded-xl border border-slate-200/80 bg-[#f8fafd] p-4">
+                      <div className="mb-2 flex items-center justify-between text-xs font-medium text-[#323c34]">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Volume2 className="h-4 w-4 text-[#0085f2]" />
+                          Listen to Briefing ({Math.max(1, Math.round(digest.audioDurationSeconds / 60))} min)
+                        </span>
+                      </div>
+                      <audio key={digest.id} controls preload="metadata" className="w-full" src={apiUrl(`/api/digests/${digest.id}/audio`)} />
+                    </div>
+                  )}
+
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
+                    <button
+                      type="button"
+                      onClick={() => openDigest(digest.id)}
+                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0085f2] transition hover:text-[#006fb4]"
+                    >
+                      {digest.stories.length > 0
+                        ? `Open Briefing & ${digest.stories.length} Articles`
+                        : 'Open Briefing Details'}
+                      <ArrowRight className="h-4 w-4" />
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </section>
           ) : (
             <>
+              <div className="flex items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={closeDigest}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-primary-100 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#323c34] shadow-sm transition hover:border-accent-200 hover:text-[#0085f2]"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  All Briefings
+                </button>
+                {user && (
+                  <button
+                    type="button"
+                    disabled={deletingDigestId === activeDigest.id}
+                    onClick={() => handleDeleteDigest(activeDigest)}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-medium text-[#6d7972] transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    {deletingDigestId === activeDigest.id ? 'Deleting...' : 'Delete Briefing'}
+                  </button>
+                )}
+              </div>
+
               <section data-news-card className="rounded-md border border-primary-100 bg-white p-6 shadow-sm sm:p-7">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
@@ -362,23 +523,6 @@ export function NewsBriefing() {
                       {activeDigest.title}
                     </h2>
                   </div>
-
-                  {digests.length > 1 && (
-                    <select
-                      value={activeDigest.id}
-                      onChange={(e) => {
-                        setSelectedDigestId(e.target.value);
-                        setSelectedTag('');
-                      }}
-                      className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-[#323c34] focus:border-[#0085f2] focus:outline-none"
-                    >
-                      {digests.map((d) => (
-                        <option key={d.id} value={d.id}>
-                          {d.editionDate} — {d.title.slice(0, 48)}
-                        </option>
-                      ))}
-                    </select>
-                  )}
                 </div>
 
                 <p className="mt-3 text-[15px] leading-relaxed text-[#555f58]">{activeDigest.summaryMarkdown}</p>
@@ -411,7 +555,7 @@ export function NewsBriefing() {
                         {showScript ? 'Hide transcript' : 'Read transcript'}
                       </button>
                     </div>
-                    <audio key={activeDigest.id} controls className="w-full" src={apiUrl(`/api/digests/${activeDigest.id}/audio`)} />
+                    <audio key={activeDigest.id} controls preload="metadata" className="w-full" src={apiUrl(`/api/digests/${activeDigest.id}/audio`)} />
                     {showScript && (
                       <div className="mt-4 max-h-64 overflow-y-auto border-t border-slate-200/70 pt-3 text-sm leading-relaxed whitespace-pre-wrap text-[#323c34]">
                         {activeDigest.scriptText}

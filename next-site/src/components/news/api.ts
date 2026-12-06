@@ -148,6 +148,7 @@ export const api = {
   logout: () => request<void>('/api/auth/logout', { method: 'POST' }),
   getDigests: () => request<NewsDigest[]>('/api/digests'),
   generateDigest: () => request<NewsDigest>('/api/digests/generate', { method: 'POST' }),
+  deleteDigest: (id: string) => request<void>(`/api/digests/${id}`, { method: 'DELETE' }),
   getProfile: () => request<NewsProfile>('/api/profile'),
   updateProfile: (
     payload: Omit<NewsProfile, 'id' | 'version' | 'lastGeneratedAt' | 'updatedAt' | 'availableVoices'> & { changeNote?: string }
