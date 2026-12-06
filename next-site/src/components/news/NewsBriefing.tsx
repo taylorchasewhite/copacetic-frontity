@@ -213,7 +213,7 @@ export function NewsBriefing() {
 
   return (
     <div className="mx-auto w-[92%] max-w-[1040px] space-y-6 py-6 sm:py-8">
-      <section data-news-card className="rounded-3xl border border-slate-200/80 bg-white px-6 pt-6 shadow-sm">
+      <section data-news-card className="rounded-md border border-primary-100 bg-white px-6 pt-6 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-4 pb-5">
           <div className="flex items-center gap-3.5">
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#e6f3fe] text-[#0085f2]">
@@ -332,7 +332,7 @@ export function NewsBriefing() {
               <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#0085f2] border-t-transparent" />
             </div>
           ) : !activeDigest ? (
-            <section data-news-card className="rounded-3xl border border-slate-200/80 bg-white p-10 text-center shadow-sm">
+            <section data-news-card className="rounded-md border border-primary-100 bg-white p-10 text-center shadow-sm">
               <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#e6f3fe] text-[#0085f2]">
                 <Headphones className="h-7 w-7" />
               </div>
@@ -345,7 +345,7 @@ export function NewsBriefing() {
             </section>
           ) : (
             <>
-              <section data-news-card className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-7">
+              <section data-news-card className="rounded-md border border-primary-100 bg-white p-6 shadow-sm sm:p-7">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
                     <div className="flex flex-wrap items-center gap-2 text-xs text-[#6d7972]">
@@ -503,7 +503,7 @@ export function NewsBriefing() {
                   <article
                     key={story.id}
                     data-news-card
-                    className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:border-slate-300/90 sm:p-6"
+                    className="rounded-md border border-primary-100 bg-white p-5 shadow-sm transition hover:border-accent-200 hover:shadow-md sm:p-6"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
@@ -604,7 +604,7 @@ export function NewsBriefing() {
       {tab === 'settings' && user && profile && (
         <div className="space-y-6">
           <form onSubmit={handleSaveProfile} className="space-y-6">
-            <section data-news-card className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm">
+            <section data-news-card className="rounded-md border border-primary-100 bg-white p-6 shadow-sm">
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="font-serif-display text-xl text-[#232924]">Voice &amp; Delivery Schedule</h2>
@@ -658,7 +658,7 @@ export function NewsBriefing() {
               </div>
             </section>
 
-            <section data-news-card className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm">
+            <section data-news-card className="rounded-md border border-primary-100 bg-white p-6 shadow-sm">
               <h2 className="font-serif-display mb-4 text-xl text-[#232924]">AI Editorial Profile</h2>
               <div className="space-y-4">
                 <div>
@@ -681,7 +681,7 @@ export function NewsBriefing() {
             </section>
           </form>
 
-          <section data-news-card className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm">
+          <section data-news-card className="rounded-md border border-primary-100 bg-white p-6 shadow-sm">
             <h2 className="font-serif-display mb-1 text-xl text-[#232924]">RSS Feed Sources</h2>
             <p className="mb-4 text-xs text-[#6d7972]">Feeds ingested before AI filtering &amp; ranking</p>
             <form
@@ -722,7 +722,7 @@ export function NewsBriefing() {
             </div>
           </section>
 
-          <section data-news-card className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm">
+          <section data-news-card className="rounded-md border border-primary-100 bg-white p-6 shadow-sm">
             <div className="mb-4 flex items-center gap-2.5">
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
                 <History className="h-4 w-4" />
