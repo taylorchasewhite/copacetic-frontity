@@ -773,36 +773,40 @@ export function NewsBriefing() {
               </div>
 
               <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-                <div>
+                <div className="min-w-0">
                   <label className="mb-1.5 block text-xs font-semibold text-[#555f58]">Preferred Narrator Voice</label>
-                  <div className="flex gap-2">
-                    <select value={profile.preferredVoice} onChange={(e) => setProfile({ ...profile, preferredVoice: e.target.value })} className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-[#323c34]">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <select
+                      value={profile.preferredVoice}
+                      onChange={(e) => setProfile({ ...profile, preferredVoice: e.target.value })}
+                      className="min-w-0 flex-1 truncate rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-[#323c34]"
+                    >
                       {profile.voiceOptions && profile.voiceOptions.length > 0 ? (
                         <>
-                          <optgroup label="Recommended · Conversational AI (Audio LLM)">
+                          <optgroup label="Recommended · Conversational AI">
                             {profile.voiceOptions
                               .filter((v) => v.tier === 'primary')
                               .map((v) => (
                                 <option key={v.id} value={v.id}>
-                                  {v.label} — {v.description}
+                                  {v.label}{v.id === 'marin' || v.id === 'cedar' ? ' (Flagship)' : ''}
                                 </option>
                               ))}
                           </optgroup>
-                          <optgroup label="Second Tier · Voice Live (Azure Neural & DragonHD)">
+                          <optgroup label="Second Tier · Voice Live (Azure Neural)">
                             {profile.voiceOptions
                               .filter((v) => v.engine === 'voicelive-azure')
                               .map((v) => (
                                 <option key={v.id} value={v.id}>
-                                  [2nd Tier] {v.label} — {v.description}
+                                  [2nd Tier] {v.label}
                                 </option>
                               ))}
                           </optgroup>
-                          <optgroup label="Second Tier · Standard TTS (Classic)">
+                          <optgroup label="Second Tier · Standard TTS">
                             {profile.voiceOptions
                               .filter((v) => v.engine === 'openai-tts')
                               .map((v) => (
                                 <option key={v.id} value={v.id}>
-                                  [2nd Tier] {v.label} — {v.description}
+                                  [2nd Tier] {v.label}
                                 </option>
                               ))}
                           </optgroup>
@@ -811,7 +815,12 @@ export function NewsBriefing() {
                         profile.availableVoices.map((v) => <option key={v} value={v}>{v}</option>)
                       )}
                     </select>
-                    <button type="button" disabled={previewLoading} onClick={() => handlePreviewVoice(profile.preferredVoice)} className="inline-flex items-center gap-1.5 rounded-full border border-[#0085f2]/30 bg-[#e6f3fe]/60 px-3.5 py-2 text-xs font-semibold text-[#006fb4] transition hover:bg-[#e6f3fe]">
+                    <button
+                      type="button"
+                      disabled={previewLoading}
+                      onClick={() => handlePreviewVoice(profile.preferredVoice)}
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#0085f2]/30 bg-[#e6f3fe]/60 px-3.5 py-2 text-xs font-semibold text-[#006fb4] transition hover:bg-[#e6f3fe]"
+                    >
                       <Volume2 className="h-3.5 w-3.5" /> {previewLoading ? '...' : 'Preview'}
                     </button>
                   </div>
@@ -822,7 +831,7 @@ export function NewsBriefing() {
                     return (
                       <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-[#6d7972]">
                         <span
-                          className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                          className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                             isPrimary
                               ? 'bg-emerald-50 text-emerald-700'
                               : 'bg-amber-50 text-amber-700'
@@ -830,14 +839,14 @@ export function NewsBriefing() {
                         >
                           {isPrimary ? 'Tier 1 · Conversational AI' : 'Second Tier'}
                         </span>
-                        <span>{selectedOpt.description}</span>
+                        <span className="min-w-0">{selectedOpt.description}</span>
                       </div>
                     );
                   })()}
                   {previewAudioUrl && <audio controls autoPlay src={previewAudioUrl} className="mt-2.5 h-8 w-full" />}
                 </div>
 
-                <div>
+                <div className="min-w-0">
                   <label className="mb-1.5 block text-xs font-semibold text-[#555f58]">Cadence &amp; Schedule</label>
                   <div className="grid grid-cols-3 gap-2">
                     <select value={profile.frequency} onChange={(e) => setProfile({ ...profile, frequency: e.target.value as DigestFrequency })} className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-sm">
