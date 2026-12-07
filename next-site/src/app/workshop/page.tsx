@@ -124,7 +124,7 @@ export default async function WorkshopPage() {
               From the blog
             </h2>
             <Link
-              href="/category/project"
+              href="/projects"
               className="text-sm font-heading text-accent-600 hover:underline"
             >
               All project posts &rarr;
