@@ -1,0 +1,54 @@
+[
+  {
+    "id": "friends-by-age",
+    "title": "How does friend count vary with age?",
+    "alt": "Friend counts by age, with mean, median, and 10th and 90th percentile lines over the individual observations.",
+    "caption": "The purple line shows the mean, green the median, and red and blue the 10th and 90th percentiles. The plot zooms to ages 13-70 and friend counts up to 1,000.",
+    "takeaway": "Averages alone hide the spread. Overlaying summaries on individual observations makes the variation within each age easier to see.",
+    "src": "/r/working-with-r/friends-by-age.png",
+    "width": 1344,
+    "height": 960,
+    "report": "https://rpubs.com/taylorwhite/facebookDataTwoVariables",
+    "source": "https://rstudio-pubs-static.s3.amazonaws.com/139675_ca45bb345b3f4ccc9a6ef48fc5f371e7.html",
+    "code": "ggplot(aes(x=age, y=friend_count), data=pf) +\n  geom_point(position=position_jitter(h=0),\n             alpha=1/10,\n             color=\"#fcae3a\") +\n  coord_trans(y=\"sqrt\") + \n  geom_line(stat='summary', fun.y=mean, color=\"#8224e3\")+\n  geom_line(stat='summary', fun.y = quantile, probs=.1, \n            linetype=2, color=\"#dd3333\") +\n  geom_line(stat='summary', fun.y = quantile, probs=.9, \n            linetype=2, color=\"#359bed\") +\n  geom_line(stat='summary', fun.y=median, color=\"#81d742\")+\n  scale_colour_manual(values=c(\"#8224e3\",\"#dd3333\",\"#359bed\",\"#81d742\")) +\n  scale_x_continuous(breaks=seq(from=15,to=70,by=5))+\n  coord_cartesian(xlim=c(13,70), ylim=c(0,1000))+\n  ggtitle(\"Average Friend Count By Age\")+\n  ylab(\"Number of Friends\") +\n  xlab(\"Age of User\")+\n  theme_xkcd()"
+  },
+  {
+    "id": "friends-by-gender",
+    "title": "Comparing friend counts by gender",
+    "alt": "Boxplots comparing female and male friend counts, zoomed to the range from zero to 250 friends.",
+    "caption": "The box contains the middle 50% of observations; its central line is the median. This view zooms to 0-250 friends rather than removing high-count observations from the calculation.",
+    "takeaway": "In this practice dataset, the female median is 96 friends and the male median is 74. That describes this dataset, not a claim about all Facebook users.",
+    "src": "/r/working-with-r/friends-by-gender.png",
+    "width": 1344,
+    "height": 960,
+    "report": "https://rpubs.com/taylorwhite/eda_facebook_data",
+    "source": "https://rstudio-pubs-static.s3.amazonaws.com/133550_c819e2f469ca4210ab070ff87ff8d6b3.html",
+    "code": "#bring it down to more closely look at the output\nqplot(x=gender, y=friend_count, data=subset(pf, !is.na(pf$gender)), \n      color=gender, fill=I('#fcae3a'), \n      geom= 'boxplot')+\n  theme_xkcd()+\n      coord_cartesian(ylim = c(0, 250))+\n  ggtitle('Boxplot: Number Of Friends By Gender')+\n  ylab(\"Number of Friends\")"
+  },
+  {
+    "id": "friend-count-transformations",
+    "title": "Seeing a long tail with different scales",
+    "alt": "Three histograms of friend counts: untransformed counts, log base 10 of friend count plus one, and the square root of friend count.",
+    "caption": "The same friend-count data shown without a transformation, with log10(friend count + 1), and with a square-root transformation. Adding one allows zero-friend observations in the logarithmic view.",
+    "takeaway": "A few very large friend counts can dominate a plot. Comparing scales helps reveal the bulk of the distribution without changing the underlying observations.",
+    "src": "/r/working-with-r/friend-count-transformations.png",
+    "width": 1344,
+    "height": 960,
+    "report": "https://rpubs.com/taylorwhite/eda_facebook_data",
+    "source": "https://rstudio-pubs-static.s3.amazonaws.com/133550_c819e2f469ca4210ab070ff87ff8d6b3.html",
+    "code": "normalPlot<-qplot(x=friend_count, data=pf, binwidth=25, color=I(\"black\"), fill=I(\"#dd3333\"))+ \n  theme_xkcd() + \n  scale_x_continuous(limits=c(0,1000), breaks=seq(0,1000,50))+\n  ggtitle(\"No Transformation\") +\n  ylab(\"Number of Users\")+\n  xlab(\"Friend Count\")\nsummary(pf$friend_count) \n\n#log10\nlog10Plot1<-qplot(x=log10(friend_count+1), data=pf, color=I(\"black\"), fill=I(\"#dd3333\"))+ \n  theme_xkcd() + \n  ggtitle(\"Log Base 10 Transformation\")+\n  ylab(\"Number of Users\")+\n  xlab(\"Log Base 10 of Friend Count\")\n#sqrt\nsqrtPlot<-qplot(x=sqrt(friend_count), data=pf, color=I(\"black\"), fill=I(\"#dd3333\"))+ \n  theme_xkcd() + \n  #scale_x_continuous(limits=c(0,1000), breaks=seq(0,1000,50))+\n  ggtitle(\"Post-transformation--Square Root\")+\n  ylab(\"Number of Users\")+\n  xlab(\"Square Root of Friend Count\")\n\ngrid.arrange(normalPlot,log10Plot1,sqrtPlot,ncol=1)"
+  },
+  {
+    "id": "diamond-price-and-clarity",
+    "title": "Diamond prices: weight is not the whole story",
+    "alt": "Diamond price against carat weight, colored by clarity, with a cube-root carat scale and logarithmic price scale.",
+    "caption": "Each point is a diamond; color indicates clarity. Carat uses a cube-root scale and price a log10 scale. The displayed ranges are 0.2-3 carats and $350-$15,000.",
+    "takeaway": "Diamonds of similar weight can have very different prices. Coloring by clarity exposes another part of that relationship; this plot is exploratory, not a price prediction by itself.",
+    "src": "/r/working-with-r/diamond-price-and-clarity.png",
+    "width": 1344,
+    "height": 960,
+    "report": "https://rpubs.com/taylorwhite/diamondPricing",
+    "source": "https://rstudio-pubs-static.s3.amazonaws.com/139931_db20a228c4ca4487af25448822c73a30.html",
+    "code": "library(RColorBrewer)\n\nggplot(aes(x = carat, y = price,color=clarity), data = diamonds) + \n  geom_point(alpha = 0.2, size = .75, position = 'jitter') +\n  scale_color_brewer(type = 'div',\n    guide = guide_legend(title = 'Clarity', reverse = T,\n    override.aes = list(alpha = 1, size = 2))) +  \n  scale_x_continuous(trans = cuberoot_trans(), limits = c(0.2, 3),\n    breaks = c(0.2, 0.5, 1, 2, 3)) + \n  scale_y_continuous(trans = log10_trans(), limits = c(350, 15000),\n    breaks = c(350, 1000, 5000, 10000, 15000)) +\n  ggtitle('Price log10 by Cube-Root of Carat and Clarity') +\n  theme_xkcd()"
+  }
+]

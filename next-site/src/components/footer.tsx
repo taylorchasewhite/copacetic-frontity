@@ -7,6 +7,7 @@ import {
   FaInstagram,
   FaGithub,
   FaYoutube,
+  FaKey,
 } from "react-icons/fa";
 
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -56,6 +57,14 @@ export function Footer() {
                 </a>
               );
             })}
+            <Link
+              href="/dashboard"
+              aria-label="Overview dashboard"
+              data-footer-icon
+              className="text-primary-400 transition-colors hover:text-accent-500"
+            >
+              <FaKey className="h-4 w-4" />
+            </Link>
           </div>
         </div>
       </div>
