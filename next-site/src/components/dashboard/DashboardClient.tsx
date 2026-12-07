@@ -8,7 +8,7 @@ import {
   FaClock,
   FaNewspaper,
   FaSignOutAlt,
-  FaKey,
+  FaUserCircle,
   FaArrowRight,
   FaCreditCard,
   FaEnvelopeOpenText,
@@ -115,7 +115,7 @@ export function DashboardClient() {
       <div className="mx-auto max-w-md py-16 text-center">
         <div className="rounded-2xl border border-primary-200 bg-white p-8 shadow-sm">
           <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary-100 text-primary-600">
-            <FaKey className="h-5 w-5" />
+            <FaUserCircle className="h-6 w-6" />
           </div>
           <h1 className="text-2xl font-semibold tracking-tight text-primary-900">
             Personal Overview
