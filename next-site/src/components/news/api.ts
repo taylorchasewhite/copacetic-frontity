@@ -4,6 +4,11 @@ export function apiUrl(path: string): string {
   return `${BASE}${path.startsWith('/') ? path : `/${path}`}`;
 }
 
+export function wsUrl(path: string): string {
+  const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  return `${proto}//${window.location.host}${apiUrl(path)}`;
+}
+
 export const TAG_COLORS: readonly string[] = [
   '#0085f2',
   '#6a4ce0',
@@ -77,6 +82,15 @@ export interface NewsDigest {
   stories: NewsStory[];
 }
 
+export interface VoiceOption {
+  id: string;
+  label: string;
+  tier: 'primary' | 'secondary' | string;
+  engine: 'openai-audio' | 'voicelive-azure' | 'openai-tts' | string;
+  description: string;
+  supportsVoiceLive: boolean;
+}
+
 export interface NewsProfile {
   id: string;
   version: number;
@@ -93,6 +107,7 @@ export interface NewsProfile {
   lastGeneratedAt?: string;
   updatedAt: string;
   availableVoices: string[];
+  voiceOptions?: VoiceOption[];
 }
 
 export interface ProfileRevision {
@@ -151,7 +166,7 @@ export const api = {
   deleteDigest: (id: string) => request<void>(`/api/digests/${id}`, { method: 'DELETE' }),
   getProfile: () => request<NewsProfile>('/api/profile'),
   updateProfile: (
-    payload: Omit<NewsProfile, 'id' | 'version' | 'lastGeneratedAt' | 'updatedAt' | 'availableVoices'> & { changeNote?: string }
+    payload: Omit<NewsProfile, 'id' | 'version' | 'lastGeneratedAt' | 'updatedAt' | 'availableVoices' | 'voiceOptions'> & { changeNote?: string }
   ) => request<NewsProfile>('/api/profile', { method: 'PUT', body: JSON.stringify(payload) }),
   getRevisions: () => request<ProfileRevision[]>('/api/profile/revisions'),
   restoreRevision: (version: number) =>

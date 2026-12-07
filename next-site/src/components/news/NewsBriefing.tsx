@@ -38,6 +38,7 @@ import {
   type NewsProfile,
   type ProfileRevision,
 } from './api';
+import { VoiceLiveDiscussion } from './VoiceLiveDiscussion';
 
 type Tab = 'briefing' | 'settings';
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -568,6 +569,15 @@ export function NewsBriefing() {
                   </div>
                 )}
 
+                {user && activeDigest.status === 'Ready' && (
+                  <VoiceLiveDiscussion
+                    digestId={activeDigest.id}
+                    digestTitle={activeDigest.title}
+                    defaultVoice={profile?.preferredVoice}
+                    voiceOptions={profile?.voiceOptions}
+                  />
+                )}
+
                 {user && (
                   <div className="mt-5 border-t border-slate-100 pt-4">
                     <div className="mb-2.5 flex items-center gap-1.5 text-xs font-semibold text-[#006fb4]">
@@ -767,12 +777,63 @@ export function NewsBriefing() {
                   <label className="mb-1.5 block text-xs font-semibold text-[#555f58]">Preferred Narrator Voice</label>
                   <div className="flex gap-2">
                     <select value={profile.preferredVoice} onChange={(e) => setProfile({ ...profile, preferredVoice: e.target.value })} className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-[#323c34]">
-                      {profile.availableVoices.map((v) => <option key={v} value={v}>{v}</option>)}
+                      {profile.voiceOptions && profile.voiceOptions.length > 0 ? (
+                        <>
+                          <optgroup label="Recommended · Conversational AI (Audio LLM)">
+                            {profile.voiceOptions
+                              .filter((v) => v.tier === 'primary')
+                              .map((v) => (
+                                <option key={v.id} value={v.id}>
+                                  {v.label} — {v.description}
+                                </option>
+                              ))}
+                          </optgroup>
+                          <optgroup label="Second Tier · Voice Live (Azure Neural & DragonHD)">
+                            {profile.voiceOptions
+                              .filter((v) => v.engine === 'voicelive-azure')
+                              .map((v) => (
+                                <option key={v.id} value={v.id}>
+                                  [2nd Tier] {v.label} — {v.description}
+                                </option>
+                              ))}
+                          </optgroup>
+                          <optgroup label="Second Tier · Standard TTS (Classic)">
+                            {profile.voiceOptions
+                              .filter((v) => v.engine === 'openai-tts')
+                              .map((v) => (
+                                <option key={v.id} value={v.id}>
+                                  [2nd Tier] {v.label} — {v.description}
+                                </option>
+                              ))}
+                          </optgroup>
+                        </>
+                      ) : (
+                        profile.availableVoices.map((v) => <option key={v} value={v}>{v}</option>)
+                      )}
                     </select>
                     <button type="button" disabled={previewLoading} onClick={() => handlePreviewVoice(profile.preferredVoice)} className="inline-flex items-center gap-1.5 rounded-full border border-[#0085f2]/30 bg-[#e6f3fe]/60 px-3.5 py-2 text-xs font-semibold text-[#006fb4] transition hover:bg-[#e6f3fe]">
                       <Volume2 className="h-3.5 w-3.5" /> {previewLoading ? '...' : 'Preview'}
                     </button>
                   </div>
+                  {(() => {
+                    const selectedOpt = profile.voiceOptions?.find((v) => v.id === profile.preferredVoice);
+                    if (!selectedOpt) return null;
+                    const isPrimary = selectedOpt.tier === 'primary';
+                    return (
+                      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-[#6d7972]">
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                            isPrimary
+                              ? 'bg-emerald-50 text-emerald-700'
+                              : 'bg-amber-50 text-amber-700'
+                          }`}
+                        >
+                          {isPrimary ? 'Tier 1 · Conversational AI' : 'Second Tier'}
+                        </span>
+                        <span>{selectedOpt.description}</span>
+                      </div>
+                    );
+                  })()}
                   {previewAudioUrl && <audio controls autoPlay src={previewAudioUrl} className="mt-2.5 h-8 w-full" />}
                 </div>
 
