@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PostCard } from "@/components/post-card";
 import { Pagination } from "@/components/pagination";
 import { PatternHero } from "@/components/pattern-hero";
+import { wpHtmlToText } from "@/lib/sanitize-html";
 import type { PaginatedResult, WPPost } from "@/lib/wp-types";
 
 interface ArchiveViewProps {
@@ -31,10 +32,9 @@ export function ArchiveView({
               </p>
             )}
             {title && (
-              <h1
-                className="mt-2 font-heading text-4xl font-bold text-primary-800 md:text-5xl"
-                dangerouslySetInnerHTML={{ __html: title }}
-              />
+              <h1 className="mt-2 font-heading text-4xl font-bold text-primary-800 md:text-5xl">
+                {wpHtmlToText(title)}
+              </h1>
             )}
           </header>
         </PatternHero>

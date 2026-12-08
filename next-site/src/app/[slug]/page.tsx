@@ -9,6 +9,7 @@ import { PostProgressBar } from "@/components/post-progress-bar";
 import { PatternHero } from "@/components/pattern-hero";
 import { patternForSeed } from "@/lib/patterns";
 import { isAllowedImageHost } from "@/lib/images";
+import { wpHtmlToText } from "@/lib/sanitize-html";
 import type { WPPost, WPTerm } from "@/lib/wp-types";
 
 export const revalidate = 3600;
@@ -86,10 +87,9 @@ export default async function ContentPage({ params }: PageProps) {
               className="mb-4 justify-center"
             />
           )}
-          <h1
-            className="font-heading text-4xl font-bold text-primary-800 md:text-5xl"
-            dangerouslySetInnerHTML={{ __html: item.title.rendered }}
-          />
+          <h1 className="font-heading text-4xl font-bold text-primary-800 md:text-5xl">
+            {wpHtmlToText(item.title.rendered)}
+          </h1>
           {isPost && (
             <div className="mt-4 flex flex-wrap items-center justify-center gap-3 text-primary-700">
               {author && (

@@ -7,13 +7,49 @@ import Link from "next/link";
 import Image from "next/image";
 import { localizeWpLink } from "@/lib/links";
 import { isAllowedImageHost } from "@/lib/images";
+import {
+  BLOCKED_HTML_TAGS,
+  isSafeHref,
+  isSafeYoutubeEmbed,
+  stripDangerousAttributes,
+} from "@/lib/sanitize-html";
 
 const options: HTMLReactParserOptions = {
   replace: (node) => {
     if (!(node instanceof Element)) return undefined;
 
-    if (node.name === "a" && node.attribs.href) {
+    const tag = node.name.toLowerCase();
+    if (BLOCKED_HTML_TAGS.has(tag)) {
+      return <></>;
+    }
+
+    if (tag === "iframe") {
+      const src = node.attribs?.src;
+      if (!isSafeYoutubeEmbed(src)) {
+        return <></>;
+      }
+      return (
+        <iframe
+          src={src}
+          title={node.attribs?.title || "Embedded video"}
+          className={node.attribs?.class}
+          width={node.attribs?.width}
+          height={node.attribs?.height}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          sandbox="allow-scripts allow-same-origin allow-presentation"
+          allowFullScreen
+        />
+      );
+    }
+
+    stripDangerousAttributes(node.attribs);
+
+    if (tag === "a" && node.attribs.href) {
       const href = localizeWpLink(node.attribs.href);
+      if (!isSafeHref(href)) {
+        return <>{domToReact(node.children as never, options)}</>;
+      }
       const isInternal = href.startsWith("/");
       if (isInternal) {
         return (
@@ -24,8 +60,11 @@ const options: HTMLReactParserOptions = {
       }
     }
 
-    if (node.name === "img" && node.attribs.src) {
+    if (tag === "img" && node.attribs.src) {
       const { src, alt = "", width, height } = node.attribs;
+      if (!isSafeHref(src)) {
+        return <></>;
+      }
 
       if (!isAllowedImageHost(src)) {
         // eslint-disable-next-line @next/next/no-img-element

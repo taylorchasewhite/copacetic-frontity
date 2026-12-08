@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { WPTerm } from "@/lib/wp-types";
 import { localizeWpLink } from "@/lib/links";
+import { wpHtmlToText } from "@/lib/sanitize-html";
 
 interface PostCategoriesProps {
   categories: WPTerm[];
@@ -23,8 +24,9 @@ export function PostCategories({
           key={cat.id}
           href={localizeWpLink(cat.link)}
           className="inline-block border-2 border-accent-400 px-2 py-0.5 font-heading font-medium text-primary-800 transition-colors hover:bg-accent-400 hover:text-white"
-          dangerouslySetInnerHTML={{ __html: cat.name }}
-        />
+        >
+          {wpHtmlToText(cat.name)}
+        </Link>
       ))}
     </div>
   );

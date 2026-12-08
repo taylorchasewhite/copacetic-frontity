@@ -3,6 +3,7 @@ import Image from "next/image";
 import type { WPPost, WPTerm } from "@/lib/wp-types";
 import { localizeWpLink } from "@/lib/links";
 import { isAllowedImageHost } from "@/lib/images";
+import { wpHtmlToText } from "@/lib/sanitize-html";
 
 function featuredUrl(post: WPPost): string | undefined {
   const src = post._embedded?.["wp:featuredmedia"]?.[0]?.source_url;
@@ -47,20 +48,18 @@ export function PostCard({ post }: { post: WPPost }) {
           <Link
             href={localizeWpLink(category.link)}
             className="mb-2 inline-block self-start rounded-full bg-accent-50 px-2.5 py-0.5 text-xs font-medium text-accent-700 transition-colors hover:bg-accent-100"
-            dangerouslySetInnerHTML={{ __html: category.name }}
-          />
+          >
+            {wpHtmlToText(category.name)}
+          </Link>
         )}
         <h2 className="font-heading text-lg font-semibold text-primary-800">
-          <Link
-            href={href}
-            className="hover:text-accent-500"
-            dangerouslySetInnerHTML={{ __html: post.title.rendered }}
-          />
+          <Link href={href} className="hover:text-accent-500">
+            {wpHtmlToText(post.title.rendered)}
+          </Link>
         </h2>
-        <p
-          className="mt-2 line-clamp-3 text-sm text-primary-600"
-          dangerouslySetInnerHTML={{ __html: post.excerpt.rendered }}
-        />
+        <p className="mt-2 line-clamp-3 text-sm text-primary-600">
+          {wpHtmlToText(post.excerpt.rendered)}
+        </p>
         <time
           className="mt-3 text-xs text-primary-400"
           dateTime={post.date}

@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { siteConfig } from "@/lib/site";
 import { getPosts } from "@/lib/wp";
+import { wpHtmlToText } from "@/lib/sanitize-html";
 import type { WPPost } from "@/lib/wp-types";
 
 export const metadata: Metadata = {
@@ -51,7 +52,7 @@ export default async function SitemapPage() {
             {recent.map((p) => (
               <li key={p.id}>
                 <Link href={`/${p.slug}`}>
-                  <span dangerouslySetInnerHTML={{ __html: p.title.rendered }} />
+                  <span>{wpHtmlToText(p.title.rendered)}</span>
                 </Link>
               </li>
             ))}
