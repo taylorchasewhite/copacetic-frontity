@@ -118,7 +118,7 @@ export function WorkingWithR() {
           {originalGallery.map(([title, filename]) => (
             <li key={filename}>
               <a
-                href={`https://www.old.taylorchasewhite.com/wp-content/uploads/${filename}`}
+                href={`https://old.taylorchasewhite.com/wp-content/uploads/${filename}`}
               >
                 {title}
               </a>

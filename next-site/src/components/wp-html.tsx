@@ -5,7 +5,7 @@ import parse, {
 } from "html-react-parser";
 import Link from "next/link";
 import Image from "next/image";
-import { localizeWpLink } from "@/lib/links";
+import { localizeWpLink, normalizeWpAssetUrl } from "@/lib/links";
 import { isAllowedImageHost } from "@/lib/images";
 import {
   BLOCKED_HTML_TAGS,
@@ -61,7 +61,8 @@ const options: HTMLReactParserOptions = {
     }
 
     if (tag === "img" && node.attribs.src) {
-      const { src, alt = "", width, height } = node.attribs;
+      const { alt = "", width, height } = node.attribs;
+      const src = normalizeWpAssetUrl(node.attribs.src);
       if (!isSafeHref(src)) {
         return <></>;
       }

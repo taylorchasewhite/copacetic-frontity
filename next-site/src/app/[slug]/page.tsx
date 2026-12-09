@@ -9,6 +9,7 @@ import { PostProgressBar } from "@/components/post-progress-bar";
 import { PatternHero } from "@/components/pattern-hero";
 import { patternForSeed } from "@/lib/patterns";
 import { isAllowedImageHost } from "@/lib/images";
+import { normalizeWpAssetUrl } from "@/lib/links";
 import { wpHtmlToText } from "@/lib/sanitize-html";
 import type { WPPost, WPTerm } from "@/lib/wp-types";
 
@@ -63,7 +64,7 @@ export default async function ContentPage({ params }: PageProps) {
   // featured image rather than crashing `next/image` with `src=undefined`.
   const featuredSrc =
     featured && typeof featured.source_url === "string"
-      ? featured.source_url
+      ? normalizeWpAssetUrl(featured.source_url)
       : undefined;
   const author = item._embedded?.author?.[0];
   const isPost = item.type === "post";

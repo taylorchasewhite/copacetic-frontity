@@ -1,13 +1,13 @@
 import Link from "next/link";
 import Image from "next/image";
 import type { WPPost, WPTerm } from "@/lib/wp-types";
-import { localizeWpLink } from "@/lib/links";
+import { localizeWpLink, normalizeWpAssetUrl } from "@/lib/links";
 import { isAllowedImageHost } from "@/lib/images";
 import { wpHtmlToText } from "@/lib/sanitize-html";
 
 function featuredUrl(post: WPPost): string | undefined {
   const src = post._embedded?.["wp:featuredmedia"]?.[0]?.source_url;
-  return typeof src === "string" && src.length > 0 ? src : undefined;
+  return typeof src === "string" && src.length > 0 ? normalizeWpAssetUrl(src) : undefined;
 }
 
 function primaryCategory(post: WPPost): WPTerm | undefined {
