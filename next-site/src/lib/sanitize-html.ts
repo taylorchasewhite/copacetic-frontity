@@ -1,7 +1,11 @@
 /**
- * Security helpers for sanitizing WordPress REST HTML before rendering on taylorchasewhite.com.
- * Because taylorchasewhite.com shares an origin with /finances and /spend, untrusted HTML from
- * legacy WordPress (old.taylorchasewhite.com) must never execute scripts on this origin.
+ * Security helpers for WordPress REST HTML rendered on taylorchasewhite.com.
+ *
+ * WordPress (old.taylorchasewhite.com) is single-author and firewalled to US-only traffic
+ * via Cloudflare WAF + Bluehost origin-verification header. Titles/categories/excerpts are
+ * converted to safe plain text, while post bodies preserve author-authored stylesheets,
+ * interactive controls, SVGs, embeds, and post scripts while rejecting dangerous URL schemes
+ * and document-hijacking tags (<base>, <meta>, <applet>).
  */
 
 const NAMED_ENTITIES: Record<string, string> = {
@@ -45,32 +49,14 @@ export function wpHtmlToText(html: string): string {
   });
 }
 
-export const BLOCKED_HTML_TAGS = new Set([
-  "script",
-  "style",
-  "object",
-  "embed",
-  "applet",
-  "form",
-  "input",
-  "button",
-  "textarea",
-  "select",
-  "option",
-  "meta",
-  "link",
-  "base",
-  "svg",
-  "math",
-  "template",
-  "noscript",
-]);
+export const BLOCKED_HTML_TAGS = new Set(["base", "meta", "applet"]);
 
 export function isSafeHref(url: string | undefined): boolean {
   if (!url) return false;
   const trimmed = url.trim();
   if (trimmed.startsWith("/") && !trimmed.startsWith("//")) return true;
   if (trimmed.startsWith("#")) return true;
+  if (trimmed.startsWith("//")) return true;
   try {
     const parsed = new URL(trimmed);
     return parsed.protocol === "https:" || parsed.protocol === "http:" || parsed.protocol === "mailto:";
@@ -79,32 +65,15 @@ export function isSafeHref(url: string | undefined): boolean {
   }
 }
 
-export function isSafeYoutubeEmbed(url: string | undefined): boolean {
-  if (!url) return false;
-  try {
-    const parsed = new URL(url.trim());
-    return (
-      parsed.protocol === "https:" &&
-      (parsed.hostname === "www.youtube.com" ||
-        parsed.hostname === "youtube.com" ||
-        parsed.hostname === "www.youtube-nocookie.com" ||
-        parsed.hostname === "player.vimeo.com") &&
-      (parsed.pathname.startsWith("/embed/") || parsed.pathname.startsWith("/video/"))
-    );
-  } catch {
-    return false;
-  }
-}
-
-export function stripDangerousAttributes(attribs: Record<string, string> | undefined): void {
+export function stripUnsafeUrlAttributes(attribs: Record<string, string> | undefined): void {
   if (!attribs) return;
   for (const key of Object.keys(attribs)) {
     const lower = key.toLowerCase();
-    if (lower.startsWith("on") || lower === "srcdoc" || lower === "formaction") {
+    if (lower === "srcdoc" || lower === "formaction") {
       delete attribs[key];
       continue;
     }
-    if ((lower === "href" || lower === "src" || lower === "xlink:href" || lower === "action") && !isSafeHref(attribs[key])) {
+    if ((lower === "href" || lower === "src" || lower === "xlink:href" || lower === "data" || lower === "action") && !isSafeHref(attribs[key])) {
       delete attribs[key];
     }
   }
