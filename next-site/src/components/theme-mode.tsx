@@ -16,10 +16,21 @@ export function ThemeModeScript() {
 
 type Mode = "modern" | "vintage";
 
+function broadcastModeToIframes(mode: Mode) {
+  try {
+    const frames = document.querySelectorAll("iframe");
+    frames.forEach((frame) => {
+      frame.contentWindow?.postMessage({ type: "tcw:theme-mode", mode }, "*");
+    });
+  } catch {
+    /* ignore cross-origin restrictions */
+  }
+}
+
 /**
  * Header button that toggles the site between the modern UI and a
  * pared-down "vintage" 90s/2000s blog UI. Choice persists in
- * localStorage.
+ * localStorage and syncs with embedded app iframes via postMessage.
  */
 export function ThemeModeToggle() {
   const [mode, setMode] = useState<Mode>("modern");
@@ -31,6 +42,22 @@ export function ThemeModeToggle() {
       "modern";
     setMode(saved);
     setMounted(true);
+    broadcastModeToIframes(saved);
+
+    const onMessage = (event: MessageEvent) => {
+      if (event.data?.type === "tcw:request-theme-mode" && event.source) {
+        const current =
+          (document.documentElement.getAttribute("data-mode") as Mode | null) ??
+          "modern";
+        (event.source as Window).postMessage(
+          { type: "tcw:theme-mode", mode: current },
+          "*"
+        );
+      }
+    };
+
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
   }, []);
 
   function toggle() {
@@ -42,6 +69,7 @@ export function ThemeModeToggle() {
     } catch {
       /* ignore */
     }
+    broadcastModeToIframes(next);
   }
 
   // Modern mode shows a paintbrush icon (era-appropriate); vintage mode
