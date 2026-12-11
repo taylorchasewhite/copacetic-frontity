@@ -49,6 +49,7 @@ export interface WPPost {
   link: string;
   status: string;
   type: string;
+  template?: string;
   title: WPRendered;
   content: WPRendered;
   excerpt: WPRendered;

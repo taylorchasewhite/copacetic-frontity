@@ -70,18 +70,31 @@ export default async function ContentPage({ params }: PageProps) {
   const isPost = item.type === "post";
   const isAtariPost = slug === "atari-2600-homebrew-programming";
 
-  // Pull categories from the embedded "wp:term" matrix (categories are taxonomy "category").
+  // Pull categories and tags from the embedded "wp:term" matrix.
   const termGroups = item._embedded?.["wp:term"] ?? [];
   const categories: WPTerm[] = termGroups
     .flat()
     .filter((t) => t?.taxonomy === "category");
+  const tags: WPTerm[] = termGroups
+    .flat()
+    .filter((t) => t?.taxonomy === "post_tag");
+  const isFullWidth =
+    (typeof item.template === "string" &&
+      item.template.toLowerCase().includes("full-width")) ||
+    tags.some((t) => t.slug === "full-width");
 
   return (
     <>
       {isPost && <PostProgressBar />}
 
       <PatternHero pattern={patternForSeed(`post:${slug}`)}>
-        <header className="mx-auto w-[92%] max-w-content px-6 py-16 text-center md:py-20">
+        <header
+          className={
+            isFullWidth
+              ? "mx-auto w-full max-w-site px-4 py-12 text-center md:px-6 md:py-16"
+              : "mx-auto w-[92%] max-w-content px-6 py-16 text-center md:py-20"
+          }
+        >
           {isPost && categories.length > 0 && (
             <PostCategories
               categories={categories}
@@ -113,8 +126,20 @@ export default async function ContentPage({ params }: PageProps) {
         </header>
       </PatternHero>
 
-      <div className="mx-auto w-[92%] max-w-content py-10">
-        <article className="rounded-md border border-primary-100 bg-white p-6 shadow-sm md:p-10">
+      <div
+        className={
+          isFullWidth
+            ? "mx-auto w-full px-2 py-4 md:px-4 md:py-6"
+            : "mx-auto w-[92%] max-w-content py-10"
+        }
+      >
+        <article
+          className={
+            isFullWidth
+              ? "rounded-md border border-primary-100 bg-white p-3 shadow-sm md:p-5"
+              : "rounded-md border border-primary-100 bg-white p-6 shadow-sm md:p-10"
+          }
+        >
           {featuredSrc && (
             <div className="relative mb-8 aspect-[16/9] w-full overflow-hidden rounded-md">
               {isAllowedImageHost(featuredSrc) ? (
@@ -123,7 +148,9 @@ export default async function ContentPage({ params }: PageProps) {
                   alt={featured?.alt_text || ""}
                   fill
                   className="object-cover"
-                  sizes="(max-width: 1150px) 100vw, 1150px"
+                  sizes={
+                    isFullWidth ? "100vw" : "(max-width: 1150px) 100vw, 1150px"
+                  }
                   priority
                 />
               ) : (
