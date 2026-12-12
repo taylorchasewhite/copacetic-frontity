@@ -53,6 +53,18 @@ export function ThemeModeToggle() {
           { type: "tcw:theme-mode", mode: current },
           "*"
         );
+      } else if (
+        (event.data?.type === "cincinnati-archive:resize" ||
+          event.data?.type === "tcw:embed-resize") &&
+        typeof event.data.embedId === "string" &&
+        typeof event.data.height === "number" &&
+        Number.isFinite(event.data.height)
+      ) {
+        const frame = document.getElementById(event.data.embedId);
+        if (frame instanceof HTMLIFrameElement) {
+          const clamped = Math.max(320, Math.min(4800, Math.ceil(event.data.height) + 4));
+          frame.style.height = `${clamped}px`;
+        }
       }
     };
 

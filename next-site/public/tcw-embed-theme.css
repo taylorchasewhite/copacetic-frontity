@@ -1,0 +1,163 @@
+/* ==========================================================================
+   taylorchasewhite.com — Shared Embed & App Theme Stylesheet
+   Canonical Modern (sans-serif, cool blue) & Vintage (serif, parchment) tokens
+   and base UI primitives shared by taylorchasewhite.com and embedded apps
+   (e.g., archive.taylorchasewhite.com).
+   ========================================================================== */
+
+:root {
+  /* Typography — matches tailwind.config.js on taylorchasewhite.com */
+  --tcw-font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Helvetica, Arial, sans-serif;
+  --tcw-font-heading: "Kelson", system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Helvetica, Arial, sans-serif;
+  --tcw-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    "Liberation Mono", monospace;
+
+  /* Modern palette — matches primary-* and accent-* in tailwind.config.js */
+  --tcw-bg: #f4f7fb;
+  --tcw-surface: #ffffff;
+  --tcw-surface-alt: #f8fafc;
+  --tcw-surface-tint: #eef4fa;
+
+  --tcw-ink: #272727;
+  --tcw-ink-strong: #1e293b;
+  --tcw-ink-muted: #555f58;
+  --tcw-ink-subtle: #6d7972;
+
+  --tcw-accent: #008ee6;
+  --tcw-accent-hover: #006fb4;
+  --tcw-accent-deep: #004f82;
+  --tcw-accent-soft: #e6f3fe;
+  --tcw-accent-border: #80c2f9;
+
+  --tcw-border: #d4dcd9;
+  --tcw-border-strong: #b8c5c0;
+
+  --tcw-radius: 6px;
+  --tcw-radius-lg: 8px;
+  --tcw-radius-pill: 999px;
+  --tcw-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --tcw-shadow-md: 0 4px 12px rgba(0, 47, 81, 0.08);
+  --tcw-shadow-lg: 0 12px 32px rgba(0, 47, 81, 0.16);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--tcw-bg);
+  color: var(--tcw-ink);
+  font-family: var(--tcw-font-sans);
+  font-size: 14px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+body.is-embed {
+  background: transparent;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--tcw-font-heading);
+  color: var(--tcw-ink-strong);
+  letter-spacing: -0.01em;
+}
+
+a {
+  color: var(--tcw-accent-hover);
+  text-decoration: none;
+}
+
+a:hover {
+  color: var(--tcw-accent-deep);
+  text-decoration: underline;
+}
+
+/* ==========================================================================
+   VINTAGE MODE — mirrors html[data-mode="vintage"] in next-site globals.css
+   ========================================================================== */
+
+html[data-mode="vintage"] {
+  --tcw-font-sans: "Times New Roman", Times, Georgia, serif;
+  --tcw-font-heading: "Times New Roman", Times, Georgia, serif;
+  --tcw-font-mono: "Courier New", Courier, monospace;
+
+  --tcw-bg: #fbfaf6;
+  --tcw-surface: #fbfaf6;
+  --tcw-surface-alt: #f3efe4;
+  --tcw-surface-tint: #f3efe4;
+
+  --tcw-ink: #1a1a1a;
+  --tcw-ink-strong: #1a1a1a;
+  --tcw-ink-muted: #555555;
+  --tcw-ink-subtle: #555555;
+
+  --tcw-accent: #0000ee;
+  --tcw-accent-hover: #0000ee;
+  --tcw-accent-deep: #1a1a1a;
+  --tcw-accent-soft: #f3efe4;
+  --tcw-accent-border: #8a8270;
+
+  --tcw-border: #c8c1ad;
+  --tcw-border-strong: #8a8270;
+
+  --tcw-radius: 0px;
+  --tcw-radius-lg: 0px;
+  --tcw-radius-pill: 0px;
+  --tcw-shadow-sm: none;
+  --tcw-shadow-md: none;
+  --tcw-shadow-lg: none;
+}
+
+html[data-mode="vintage"],
+html[data-mode="vintage"] body {
+  background: #fbfaf6;
+  color: #1a1a1a;
+  font-family: "Times New Roman", Times, Georgia, serif;
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: auto;
+}
+
+html[data-mode="vintage"] body.is-embed {
+  background: transparent;
+}
+
+html[data-mode="vintage"] *,
+html[data-mode="vintage"] *::before,
+html[data-mode="vintage"] *::after {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  transition: none !important;
+  animation: none !important;
+  backdrop-filter: none !important;
+}
+
+html[data-mode="vintage"] h1,
+html[data-mode="vintage"] h2,
+html[data-mode="vintage"] h3,
+html[data-mode="vintage"] h4 {
+  font-family: "Times New Roman", Times, Georgia, serif;
+  color: #1a1a1a;
+  letter-spacing: normal;
+}
+
+html[data-mode="vintage"] a {
+  color: #0000ee;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+html[data-mode="vintage"] a:visited {
+  color: #551a8b;
+}
