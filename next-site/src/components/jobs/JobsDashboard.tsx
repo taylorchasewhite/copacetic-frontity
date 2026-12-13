@@ -107,6 +107,8 @@ function formatDayHeading(iso: string): string {
 
 function severityPill(severity: string): string {
   switch (severity.toLowerCase()) {
+    case 'critical':
+      return 'bg-red-600 text-white border-red-700 font-semibold';
     case 'high':
       return 'bg-red-100 text-red-800 border-red-200 dark:bg-red-950/50 dark:text-red-300 dark:border-red-900';
     case 'medium':
@@ -803,13 +805,14 @@ export function JobsDashboard() {
                       </div>
                     </div>
                     <div className="p-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/40">
-                      <div className="opacity-60">Permits &amp; Recorder</div>
+                      <div className="opacity-60">Permits, Planning &amp; Zoning</div>
                       <div className="font-semibold mt-1">
-                        {snap.permits.length} permits · {snap.recorderInstruments.length} deeds/liens
+                        {snap.zoning?.zoningCode ? `${snap.zoning.zoningCode} · ` : ''}
+                        {snap.permits.length} permits · {snap.recorderInstruments.length} deeds
                       </div>
                       <div className="opacity-70 mt-0.5">
-                        {snap.serviceRequests.length} 311 requests · {snap.planningProjects.length}{' '}
-                        planning items
+                        {snap.serviceRequests.length} 311 · {snap.planningProjects.length} planning
+                        {snap.zoning?.acreageDeed ? ` · ${snap.zoning.acreageDeed.toFixed(3)} ac` : ''}
                       </div>
                     </div>
                   </div>

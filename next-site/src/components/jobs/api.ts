@@ -159,6 +159,15 @@ export interface PropertyWatchSnapshotState {
     status?: string | null;
     source?: string | null;
   }>;
+  zoning?: {
+    zoningCode?: string | null;
+    ordinanceNumber?: string | null;
+    landUseClass?: string | null;
+    acreageDeed?: number | null;
+    hillsideOverlay?: string | null;
+    historicDistrict?: string | null;
+    urbanDesignDistrict?: string | null;
+  } | null;
 }
 
 export interface PropertyWatchSummary {
