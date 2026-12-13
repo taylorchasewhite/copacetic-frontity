@@ -690,6 +690,57 @@ export function JobsDashboard() {
             </div>
           )}
 
+          <details className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white/80 dark:bg-zinc-900/70 p-4 text-xs">
+            <summary className="cursor-pointer font-semibold text-sm flex items-center justify-between gap-2 select-none">
+              <span>What the Property Watcher monitors (daily public-records checks)</span>
+              <span className="text-xs font-normal opacity-60">7 official Cincinnati &amp; Hamilton County sources</span>
+            </summary>
+            <div className="mt-3 pt-3 border-t border-zinc-200 dark:border-zinc-800 space-y-3">
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <div className="p-3 rounded-xl bg-zinc-50 dark:bg-zinc-950/40 border border-zinc-200/70 dark:border-zinc-800/70">
+                  <div className="font-semibold">1. Building &amp; Demo Permits (CAGIS)</div>
+                  <p className="opacity-75 mt-1">
+                    New permits or status changes for demolition, excavation, retaining walls, new construction, ADUs, additions, and major trade work.
+                  </p>
+                </div>
+                <div className="p-3 rounded-xl bg-zinc-50 dark:bg-zinc-950/40 border border-zinc-200/70 dark:border-zinc-800/70">
+                  <div className="font-semibold">2. Planning Hearings &amp; Variances</div>
+                  <p className="opacity-75 mt-1">
+                    CAGIS eActivities (by address and 20m parcel radius for hearings, development process, and land-use filings) plus City Planning&apos;s MomentumMap (75m radius).
+                  </p>
+                </div>
+                <div className="p-3 rounded-xl bg-zinc-50 dark:bg-zinc-950/40 border border-zinc-200/70 dark:border-zinc-800/70">
+                  <div className="font-semibold">3. Zoning, Overlays &amp; Lot Size</div>
+                  <p className="opacity-75 mt-1">
+                    Official CAGIS zoning code &amp; ordinance, Hillside / Historic / Urban Design overlays, Auditor land-use class, and deeded acreage (catches parcel splits or consolidations).
+                  </p>
+                </div>
+                <div className="p-3 rounded-xl bg-zinc-50 dark:bg-zinc-950/40 border border-zinc-200/70 dark:border-zinc-800/70">
+                  <div className="font-semibold">4. Ownership, Sales &amp; Taxes (Auditor)</div>
+                  <p className="opacity-75 mt-1">
+                    Owner name, mailing address, transfer/sale date and price, assessed market value, and delinquent tax balances.
+                  </p>
+                </div>
+                <div className="p-3 rounded-xl bg-zinc-50 dark:bg-zinc-950/40 border border-zinc-200/70 dark:border-zinc-800/70">
+                  <div className="font-semibold">5. Deeds, Mortgages &amp; Liens (Recorder)</div>
+                  <p className="opacity-75 mt-1">
+                    New Hamilton County Recorder instruments (deeds, easements, construction mortgages, mechanic&apos;s liens, covenants) linked to the parcel or LLC.
+                  </p>
+                </div>
+                <div className="p-3 rounded-xl bg-zinc-50 dark:bg-zinc-950/40 border border-zinc-200/70 dark:border-zinc-800/70">
+                  <div className="font-semibold">6. Code Enforcement &amp; 311 Requests</div>
+                  <p className="opacity-75 mt-1">
+                    City of Cincinnati code-enforcement cases (open/status changes, stop-work orders, violations) and 311 service requests at the address.
+                  </p>
+                </div>
+              </div>
+              <p className="opacity-75">
+                <span className="font-semibold text-red-600 dark:text-red-400">Critical alerts:</span>{' '}
+                Demolition, excavation/grading, retaining walls, ADUs, variances, zone changes, planning hearings, MomentumMap development projects, and parcel acreage changes trigger immediate <code>[CRITICAL Property Alert]</code> emails.
+              </p>
+            </div>
+          </details>
+
           {watches.map((w) => {
             const snap = w.latestSnapshot;
             const openCode =
