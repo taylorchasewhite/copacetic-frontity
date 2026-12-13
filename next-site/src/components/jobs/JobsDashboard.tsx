@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
+  ArrowRight,
   Bell,
   Building2,
   Calendar,
@@ -12,6 +13,7 @@ import {
   ExternalLink,
   Home,
   LogOut,
+  Mail,
   Play,
   RefreshCw,
   Save,
@@ -26,6 +28,7 @@ import {
   type JobCadence,
   type JobRunStatus,
   type JobsOverviewResponse,
+  type PropertyChangeEvent,
   type PropertyWatchSummary,
   type ScheduledJobDescriptor,
 } from './api';
@@ -85,6 +88,108 @@ function statusPill(status?: JobRunStatus | null) {
     default:
       return 'bg-zinc-100 text-zinc-700 border-zinc-300';
   }
+}
+
+function formatDayHeading(iso: string): string {
+  const d = new Date(iso);
+  const now = new Date();
+  const sameDay = (a: Date, b: Date) =>
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate();
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  const label = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  if (sameDay(d, now)) return `Today · ${label}`;
+  if (sameDay(d, yesterday)) return `Yesterday · ${label}`;
+  return label;
+}
+
+function severityPill(severity: string): string {
+  switch (severity.toLowerCase()) {
+    case 'high':
+      return 'bg-red-100 text-red-800 border-red-200 dark:bg-red-950/50 dark:text-red-300 dark:border-red-900';
+    case 'medium':
+      return 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-900';
+    default:
+      return 'bg-zinc-100 text-zinc-700 border-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-700';
+  }
+}
+
+function groupEventsByDay(events: PropertyChangeEvent[]): Array<{ dayKey: string; label: string; items: PropertyChangeEvent[] }> {
+  const map = new Map<string, { dayKey: string; label: string; items: PropertyChangeEvent[] }>();
+  for (const ev of events) {
+    const d = new Date(ev.detectedAt);
+    const dayKey = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+    const existing = map.get(dayKey);
+    if (existing) {
+      existing.items.push(ev);
+    } else {
+      map.set(dayKey, { dayKey, label: formatDayHeading(ev.detectedAt), items: [ev] });
+    }
+  }
+  return Array.from(map.values());
+}
+
+function PropertyChangeRow({ ev }: { ev: PropertyChangeEvent }) {
+  const isDiff = Boolean(ev.previousValue);
+  return (
+    <div className="p-3.5 text-xs space-y-2 bg-white dark:bg-zinc-900/50">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className={`px-1.5 py-0.5 rounded border text-[11px] font-medium ${severityPill(ev.severity)}`}>
+            {ev.severity}
+          </span>
+          <span className="px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-medium">
+            {ev.category}
+          </span>
+          <span className="px-1.5 py-0.5 rounded bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 text-[11px]">
+            {isDiff ? 'Changed' : 'New record'}
+          </span>
+          <span className="font-semibold text-sm">{ev.title}</span>
+        </div>
+        <div className="flex items-center gap-2 shrink-0 text-[11px]">
+          {ev.emailedAt ? (
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300">
+              <Mail className="w-3 h-3" />
+              Emailed
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400">
+              <Mail className="w-3 h-3" />
+              Not emailed
+            </span>
+          )}
+          <span className="opacity-60">{formatDateTime(ev.detectedAt)}</span>
+        </div>
+      </div>
+
+      {isDiff ? (
+        <div className="flex flex-wrap items-center gap-2 rounded-lg bg-zinc-50 dark:bg-zinc-950/50 border border-zinc-200 dark:border-zinc-800 px-2.5 py-1.5">
+          <span className="line-through opacity-60">{ev.previousValue}</span>
+          <ArrowRight className="w-3.5 h-3.5 opacity-50 shrink-0" />
+          <span className="font-medium text-zinc-900 dark:text-zinc-100">{ev.currentValue ?? '—'}</span>
+        </div>
+      ) : (
+        ev.currentValue && (
+          <div className="rounded-lg bg-zinc-50 dark:bg-zinc-950/50 border border-zinc-200 dark:border-zinc-800 px-2.5 py-1.5 text-zinc-700 dark:text-zinc-300">
+            {ev.currentValue}
+          </div>
+        )
+      )}
+
+      {ev.sourceUrl && (
+        <a
+          href={ev.sourceUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="text-[#0091ea] hover:underline inline-flex items-center gap-1"
+        >
+          View source record <ExternalLink className="w-3 h-3" />
+        </a>
+      )}
+    </div>
+  );
 }
 
 export function JobsDashboard() {
@@ -569,10 +674,33 @@ export function JobsDashboard() {
       {/* TAB 2: Property Watchers (3462 Linwood Ave) */}
       {tab === 'property' && (
         <div className="space-y-6">
+          {watches.some((w) => w.alertEmail && w.emailAlertsConfigured === false) && (
+            <div className="p-4 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200 text-xs flex items-start gap-2.5">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+              <div>
+                <div className="font-semibold">Email alerts are currently paused</div>
+                <p className="opacity-85 mt-0.5">
+                  SMTP credentials (<code>EMAIL_SMTP_PASSWORD</code>) are not configured on the Jobs
+                  API service yet, so detected changes are recorded here in the dashboard without
+                  sending email notifications.
+                </p>
+              </div>
+            </div>
+          )}
+
           {watches.map((w) => {
             const snap = w.latestSnapshot;
             const openCode =
               snap?.codeEnforcement.filter((c) => c.statusClass?.toUpperCase() === 'OPEN') ?? [];
+            const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+            const recent7d = w.recentChanges.filter(
+              (ev) => new Date(ev.detectedAt).getTime() >= sevenDaysAgo
+            );
+            const olderChanges = w.recentChanges.filter(
+              (ev) => new Date(ev.detectedAt).getTime() < sevenDaysAgo
+            );
+            const recentGroups = groupEventsByDay(recent7d);
+            const olderGroups = groupEventsByDay(olderChanges);
 
             return (
               <div
@@ -580,19 +708,52 @@ export function JobsDashboard() {
                 className="p-6 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white/80 dark:bg-zinc-900/70 space-y-5"
               >
                 <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div>
-                    <div className="flex items-center gap-2">
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
                       <Building2 className="w-5 h-5 text-[#0091ea]" />
                       <h2 className="text-xl font-bold">{w.displayName}</h2>
+                      {!snap ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border bg-zinc-100 text-zinc-700 border-zinc-300 dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-700">
+                          Awaiting baseline
+                        </span>
+                      ) : recent7d.length === 0 ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900">
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          No recent changes (7d)
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border bg-amber-100 text-amber-800 border-amber-300">
+                          <Bell className="w-3.5 h-3.5" />
+                          {recent7d.length} change{recent7d.length === 1 ? '' : 's'} in last 7 days
+                        </span>
+                      )}
                     </div>
-                    <p className="text-sm opacity-75 mt-0.5">
-                      {w.address} · Parcel <code className="text-xs">{w.parcelId}</code> · Alerts to{' '}
-                      <span className="font-medium">{w.alertEmail ?? 'dashboard only'}</span>
+                    <p className="text-sm opacity-75">
+                      {w.address} · Parcel <code className="text-xs">{w.parcelId}</code>
                     </p>
-                    <p className="text-xs opacity-60 mt-1">
-                      Last checked: {formatDateTime(w.lastCheckedAt)} · Last change:{' '}
-                      {formatDateTime(w.lastChangedAt)}
-                    </p>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs opacity-70">
+                      <span>Last checked: {formatDateTime(w.lastCheckedAt)}</span>
+                      <span>·</span>
+                      <span>
+                        Last change: {w.lastChangedAt ? formatDateTime(w.lastChangedAt) : 'None since baseline'}
+                      </span>
+                      <span>·</span>
+                      {w.alertEmail ? (
+                        w.emailAlertsConfigured === false ? (
+                          <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400 font-medium">
+                            <Mail className="w-3.5 h-3.5" />
+                            Alerts paused ({w.alertEmail})
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-medium">
+                            <Mail className="w-3.5 h-3.5" />
+                            Alerts → {w.alertEmail}
+                          </span>
+                        )
+                      ) : (
+                        <span>Dashboard only</span>
+                      )}
+                    </div>
                   </div>
                   <button
                     onClick={async () => {
@@ -662,54 +823,70 @@ export function JobsDashboard() {
                 {w.latestWarnings && (
                   <div className="text-xs text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
                     <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                    Source warnings: {w.latestWarnings}
+                    Source warnings (kept previous values): {w.latestWarnings}
                   </div>
                 )}
 
-                {/* Change Feed */}
-                <div>
-                  <h3 className="text-sm font-semibold mb-2 flex items-center gap-1.5">
+                {/* Recent Changes (Last 7 Days) */}
+                <div className="space-y-3">
+                  <h3 className="text-sm font-semibold flex items-center gap-1.5">
                     <Bell className="w-4 h-4 text-[#0091ea]" />
-                    Detected Change History ({w.recentChanges.length})
+                    Recent Changes (Last 7 Days)
                   </h3>
-                  {w.recentChanges.length === 0 ? (
-                    <p className="text-xs opacity-65">
-                      No changes detected since baseline. You will receive an email alert at{' '}
-                      {w.alertEmail} the moment any permit, fine, code status, 311, deed, mortgage,
-                      or transfer changes.
-                    </p>
+                  {recentGroups.length === 0 ? (
+                    <div className="p-3.5 rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/60 dark:bg-emerald-950/20 text-xs flex items-center gap-2 text-emerald-800 dark:text-emerald-300">
+                      <CheckCircle2 className="w-4 h-4 shrink-0" />
+                      <span>
+                        No public-record changes detected in the last 7 days.
+                        {w.alertEmail && w.emailAlertsConfigured !== false && (
+                          <> Alerts will be emailed to <strong>{w.alertEmail}</strong> when anything changes.</>
+                        )}
+                      </span>
+                    </div>
                   ) : (
-                    <div className="divide-y divide-zinc-200 dark:divide-zinc-800 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden">
-                      {w.recentChanges.map((ev) => (
-                        <div key={ev.id} className="p-3 text-xs space-y-1">
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-2">
-                              <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-medium">
-                                {ev.category}
-                              </span>
-                              <span className="font-semibold">{ev.title}</span>
-                            </div>
-                            <span className="opacity-60 shrink-0">
-                              {formatDateTime(ev.detectedAt)}
+                    <div className="space-y-3">
+                      {recentGroups.map((group) => (
+                        <div
+                          key={group.dayKey}
+                          className="border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden"
+                        >
+                          <div className="px-3.5 py-2 bg-zinc-50 dark:bg-zinc-950/60 border-b border-zinc-200 dark:border-zinc-800 text-xs font-semibold flex items-center justify-between">
+                            <span>{group.label}</span>
+                            <span className="opacity-65 font-normal">
+                              {group.items.length} change{group.items.length === 1 ? '' : 's'}
                             </span>
                           </div>
-                          {ev.previousValue && (
-                            <div className="opacity-65">Previous: {ev.previousValue}</div>
-                          )}
-                          {ev.currentValue && <div>Current: {ev.currentValue}</div>}
-                          {ev.sourceUrl && (
-                            <a
-                              href={ev.sourceUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-[#0091ea] hover:underline inline-flex items-center gap-1"
-                            >
-                              View source record <ExternalLink className="w-3 h-3" />
-                            </a>
-                          )}
+                          <div className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                            {group.items.map((ev) => (
+                              <PropertyChangeRow key={ev.id} ev={ev} />
+                            ))}
+                          </div>
                         </div>
                       ))}
                     </div>
+                  )}
+
+                  {olderGroups.length > 0 && (
+                    <details className="rounded-xl border border-zinc-200 dark:border-zinc-800 overflow-hidden">
+                      <summary className="px-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-950/40 text-xs font-medium cursor-pointer select-none flex items-center justify-between">
+                        <span>Older Change History ({olderChanges.length})</span>
+                        <span className="opacity-60">Click to expand</span>
+                      </summary>
+                      <div className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                        {olderGroups.map((group) => (
+                          <div key={group.dayKey}>
+                            <div className="px-3.5 py-1.5 bg-zinc-50/70 dark:bg-zinc-950/60 text-[11px] font-semibold opacity-75">
+                              {group.label} ({group.items.length})
+                            </div>
+                            <div className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                              {group.items.map((ev) => (
+                                <PropertyChangeRow key={ev.id} ev={ev} />
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </details>
                   )}
                 </div>
               </div>

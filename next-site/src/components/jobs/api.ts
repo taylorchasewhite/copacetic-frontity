@@ -176,6 +176,7 @@ export interface PropertyWatchSummary {
   latestSnapshot?: PropertyWatchSnapshotState | null;
   latestWarnings?: string | null;
   recentChanges: PropertyChangeEvent[];
+  emailAlertsConfigured?: boolean;
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
