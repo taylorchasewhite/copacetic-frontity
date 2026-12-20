@@ -43,7 +43,7 @@ const APP_TILES: AppTile[] = [
   {
     title: "Cloud & AI Spend",
     description: "Monthly spend tracking across Azure, Cloudflare, OpenAI, Anthropic, and Neon.",
-    href: "/spend",
+    href: "/finances/spending/cloud",
     badge: "Private",
     external: true,
     icon: FaChartLine,

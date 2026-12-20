@@ -246,7 +246,7 @@ html[data-mode="vintage"] [data-vintage-footer-nav] {
 }
 
 /* ============================================================
-   Vintage mode support for embedded Next.js apps (/news, /spend)
+   Vintage mode support for embedded Next.js apps (/news)
    ============================================================ */
 html[data-mode="vintage"] [data-app-surface] {
   font-family: "Times New Roman", Georgia, serif !important;
@@ -270,28 +270,6 @@ html[data-mode="vintage"] [data-app-surface="news"] [data-news-header] {
 html[data-mode="vintage"] [data-app-surface="news"] [data-news-panel] {
   background: #f5f2e8 !important;
   border: 1px solid var(--vintage-rule) !important;
-}
-
-/* /spend uses crisp vintage ledger boxes on parchment */
-html[data-mode="vintage"] [data-app-surface="spend"] [data-spend-card] {
-  background: #fbfaf6 !important;
-  border: 1px solid var(--vintage-rule) !important;
-  border-left-width: 1px !important;
-}
-
-html[data-mode="vintage"] [data-app-surface="spend"] table {
-  border-collapse: collapse !important;
-}
-
-html[data-mode="vintage"] [data-app-surface="spend"] thead {
-  background: #f3efe4 !important;
-  border-bottom: 2px solid var(--vintage-rule) !important;
-}
-
-html[data-mode="vintage"] [data-app-surface="spend"] th,
-html[data-mode="vintage"] [data-app-surface="spend"] td {
-  border-bottom: 1px solid var(--vintage-rule) !important;
-  color: var(--vintage-fg) !important;
 }
 
 /* Classic 90s form controls & buttons inside embedded apps */
@@ -342,11 +320,5 @@ html[data-mode="vintage"] [data-app-surface] [data-badge] {
   color: var(--vintage-fg) !important;
   border: 1px solid var(--vintage-rule) !important;
   padding: 1px 6px !important;
-}
-
-/* Keep modal overlays readable on vintage background */
-html[data-mode="vintage"] [data-spend-modal] {
-  background: #fbfaf6 !important;
-  border: 2px solid #404040 !important;
 }
 

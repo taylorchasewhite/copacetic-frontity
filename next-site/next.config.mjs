@@ -30,14 +30,12 @@ const nextConfig = {
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
         ],
       },
-      {
-        source: "/spend/:path*",
-        headers: [
-          { key: "Cache-Control", value: "no-store, no-cache, must-revalidate, private" },
-          { key: "X-Frame-Options", value: "DENY" },
-          { key: "Referrer-Policy", value: "no-referrer" },
-        ],
-      },
+    ];
+  },
+  async redirects() {
+    return [
+      { source: "/spend", destination: "/finances/spending/cloud", permanent: true },
+      { source: "/spend/:path((?!api/).*)", destination: "/finances/spending/cloud", permanent: true },
     ];
   },
 };
