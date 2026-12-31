@@ -55,10 +55,24 @@ function RailRabbetDetailSvg({ plan }: { plan: ShutterPlan }) {
 					strokeWidth={1.2}
 				/>
 
-				{/* Top rail wood block (1-1/16" thick = 34px wide) */}
+				{/* Stile behind top rail (visible inside the front rabbet cutout) */}
+				<rect
+					x={123}
+					y={128}
+					width={34}
+					height={94}
+					fill={WOOD_FILL_DARK}
+					fillOpacity={0.65}
+					stroke={WOOD_STROKE}
+					strokeWidth={1}
+				/>
+				<line x1={127} y1={128} x2={127} y2={222} stroke={WOOD_STROKE} strokeOpacity={0.45} strokeWidth={0.8} />
+				<line x1={153} y1={128} x2={153} y2={222} stroke={WOOD_STROKE} strokeOpacity={0.45} strokeWidth={0.8} />
+
+				{/* Top rail wood block (1-1/16" thick = 34px wide; rabbet on FRONT/left face) */}
 				{isMovable ? (
 					<path
-						d="M 123 64 L 157 64 L 157 128 L 141 128 L 141 150 L 123 150 Z"
+						d="M 123 64 L 157 64 L 157 150 L 140 150 L 140 128 L 123 128 Z"
 						fill={WOOD_FILL}
 						stroke={WOOD_STROKE}
 						strokeWidth={1.4}
@@ -74,33 +88,6 @@ function RailRabbetDetailSvg({ plan }: { plan: ShutterPlan }) {
 						strokeWidth={1.4}
 					/>
 				)}
-
-				{/* Rabbet shaded recess */}
-				{isMovable && (
-					<rect
-						x={141}
-						y={128}
-						width={16}
-						height={22}
-						fill="#e5e7eb"
-						fillOpacity={0.55}
-						stroke={DIM_COLOR}
-						strokeWidth={0.9}
-						strokeDasharray="3 2"
-					/>
-				)}
-
-				{/* Stile behind rail (subtle) */}
-				<rect
-					x={123}
-					y={150}
-					width={34}
-					height={72}
-					fill={WOOD_FILL_DARK}
-					fillOpacity={0.55}
-					stroke={WOOD_STROKE}
-					strokeWidth={1}
-				/>
 
 				{/* Top louver profile */}
 				<g
@@ -140,19 +127,19 @@ function RailRabbetDetailSvg({ plan }: { plan: ShutterPlan }) {
 
 				{/* Front arrow */}
 				<line
-					x1={84}
-					y1={84}
-					x2={116}
-					y2={84}
+					x1={109}
+					y1={76}
+					x2={120}
+					y2={76}
 					stroke="#374151"
 					strokeWidth={1.1}
 				/>
-				<polygon points="116,84 110,81 110,87" fill="#374151" />
+				<polygon points="120,76 115,73.5 115,78.5" fill="#374151" />
 				<text
-					x={80}
-					y={88}
+					x={107}
+					y={79}
 					textAnchor="end"
-					fontSize={9.5}
+					fontSize={8.5}
 					fill="#374151"
 				>
 					Front
@@ -194,82 +181,37 @@ function RailRabbetDetailSvg({ plan }: { plan: ShutterPlan }) {
 					1-1/16&quot; (1&quot; min.)
 				</text>
 
-				{/* Full width dimension (left side) */}
-				<line
-					x1={92}
-					y1={64}
-					x2={119}
-					y2={64}
-					stroke={DIM_COLOR}
-					strokeWidth={0.8}
-				/>
-				<line
-					x1={92}
-					y1={150}
-					x2={119}
-					y2={150}
-					stroke={DIM_COLOR}
-					strokeWidth={0.8}
-				/>
-				<line
-					x1={98}
-					y1={64}
-					x2={98}
-					y2={150}
-					stroke={DIM_COLOR}
-					strokeWidth={1}
-				/>
-				<text
-					x={92}
-					y={109}
-					textAnchor="end"
-					fontSize={9.5}
-					fontWeight={600}
-					fill={DIM_COLOR}
-				>
-					{topFull}
-				</text>
-				<text
-					x={92}
-					y={120}
-					textAnchor="end"
-					fontSize={8.5}
-					fill={MUTED_COLOR}
-				>
-					full width
-				</text>
-
-				{/* Rabbeted face + 5/16" rabbet callouts (right side) */}
+				{/* Rabbeted front face + 5/16" rabbet callouts (LEFT / front side) */}
 				{isMovable ? (
 					<>
 						<line
-							x1={161}
+							x1={76}
 							y1={64}
-							x2={188}
+							x2={119}
 							y2={64}
 							stroke={DIM_COLOR}
 							strokeWidth={0.8}
 						/>
 						<line
-							x1={161}
+							x1={76}
 							y1={128}
-							x2={188}
+							x2={119}
 							y2={128}
 							stroke={DIM_COLOR}
 							strokeWidth={0.8}
 						/>
 						<line
-							x1={182}
+							x1={82}
 							y1={64}
-							x2={182}
+							x2={82}
 							y2={128}
 							stroke={DIM_COLOR}
 							strokeWidth={1}
 						/>
 						<text
-							x={190}
-							y={98}
-							textAnchor="start"
+							x={77}
+							y={104}
+							textAnchor="end"
 							fontSize={9.5}
 							fontWeight={600}
 							fill={DIM_COLOR}
@@ -278,43 +220,97 @@ function RailRabbetDetailSvg({ plan }: { plan: ShutterPlan }) {
 						</text>
 
 						<line
-							x1={161}
+							x1={76}
 							y1={150}
-							x2={188}
+							x2={136}
 							y2={150}
 							stroke={DIM_COLOR}
 							strokeWidth={0.8}
 						/>
 						<line
-							x1={182}
+							x1={82}
 							y1={128}
-							x2={182}
+							x2={82}
 							y2={150}
 							stroke={DIM_COLOR}
 							strokeWidth={1}
 						/>
 						<text
-							x={190}
+							x={77}
 							y={142}
-							textAnchor="start"
+							textAnchor="end"
 							fontSize={9}
 							fontWeight={600}
 							fill="#374151"
 						>
-							5/16&quot; rabbet
+							5/16&quot;
+						</text>
+						<text
+							x={77}
+							y={152}
+							textAnchor="end"
+							fontSize={8.5}
+							fill="#374151"
+						>
+							rabbet
 						</text>
 					</>
 				) : (
 					<text
-						x={190}
+						x={84}
 						y={110}
-						textAnchor="start"
+						textAnchor="end"
 						fontSize={9}
 						fill={MUTED_COLOR}
 					>
 						No rabbet
 					</text>
 				)}
+
+				{/* Full width dimension (RIGHT / rear side) */}
+				<line
+					x1={161}
+					y1={64}
+					x2={188}
+					y2={64}
+					stroke={DIM_COLOR}
+					strokeWidth={0.8}
+				/>
+				<line
+					x1={161}
+					y1={150}
+					x2={188}
+					y2={150}
+					stroke={DIM_COLOR}
+					strokeWidth={0.8}
+				/>
+				<line
+					x1={182}
+					y1={64}
+					x2={182}
+					y2={150}
+					stroke={DIM_COLOR}
+					strokeWidth={1}
+				/>
+				<text
+					x={190}
+					y={104}
+					textAnchor="start"
+					fontSize={9.5}
+					fontWeight={600}
+					fill={DIM_COLOR}
+				>
+					{topFull}
+				</text>
+				<text
+					x={190}
+					y={115}
+					textAnchor="start"
+					fontSize={8.5}
+					fill={MUTED_COLOR}
+				>
+					full width
+				</text>
 			</g>
 
 			{/* BOTTOM RAIL CALLOUT (Right) */}
@@ -338,17 +334,19 @@ function RailRabbetDetailSvg({ plan }: { plan: ShutterPlan }) {
 					strokeWidth={1.2}
 				/>
 
-				{/* Stile above bottom rail (subtle) */}
+				{/* Stile behind bottom rail (visible inside the rear rabbet cutout) */}
 				<rect
 					x={123}
 					y={62}
 					width={34}
-					height={72}
+					height={94}
 					fill={WOOD_FILL_DARK}
-					fillOpacity={0.55}
+					fillOpacity={0.65}
 					stroke={WOOD_STROKE}
 					strokeWidth={1}
 				/>
+				<line x1={127} y1={62} x2={127} y2={156} stroke={WOOD_STROKE} strokeOpacity={0.45} strokeWidth={0.8} />
+				<line x1={153} y1={62} x2={153} y2={156} stroke={WOOD_STROKE} strokeOpacity={0.45} strokeWidth={0.8} />
 
 				{/* Bottom louver profile */}
 				<g
@@ -386,10 +384,10 @@ function RailRabbetDetailSvg({ plan }: { plan: ShutterPlan }) {
 					)}
 				</g>
 
-				{/* Bottom rail wood block */}
+				{/* Bottom rail wood block (rabbet on REAR/right face) */}
 				{isMovable ? (
 					<path
-						d="M 123 156 L 139 156 L 139 134 L 157 134 L 157 224 L 123 224 Z"
+						d="M 123 134 L 140 134 L 140 156 L 157 156 L 157 224 L 123 224 Z"
 						fill={WOOD_FILL}
 						stroke={WOOD_STROKE}
 						strokeWidth={1.4}
@@ -406,70 +404,55 @@ function RailRabbetDetailSvg({ plan }: { plan: ShutterPlan }) {
 					/>
 				)}
 
-				{/* Rabbet shaded recess (front upper edge) */}
-				{isMovable && (
-					<rect
-						x={123}
-						y={134}
-						width={16}
-						height={22}
-						fill="#e5e7eb"
-						fillOpacity={0.55}
-						stroke={DIM_COLOR}
-						strokeWidth={0.9}
-						strokeDasharray="3 2"
-					/>
-				)}
-
 				{/* Front arrow */}
 				<line
-					x1={84}
-					y1={202}
-					x2={116}
-					y2={202}
+					x1={109}
+					y1={208}
+					x2={120}
+					y2={208}
 					stroke="#374151"
 					strokeWidth={1.1}
 				/>
-				<polygon points="116,202 110,199 110,205" fill="#374151" />
+				<polygon points="120,208 115,205.5 115,210.5" fill="#374151" />
 				<text
-					x={80}
-					y={206}
+					x={107}
+					y={211}
 					textAnchor="end"
-					fontSize={9.5}
+					fontSize={8.5}
 					fill="#374151"
 				>
 					Front
 				</text>
 
-				{/* Full width dimension (right side) */}
+				{/* Full width dimension (LEFT / front side) */}
 				<line
-					x1={161}
+					x1={78}
 					y1={134}
-					x2={188}
+					x2={119}
 					y2={134}
 					stroke={DIM_COLOR}
 					strokeWidth={0.8}
 				/>
 				<line
-					x1={161}
+					x1={78}
 					y1={224}
-					x2={188}
+					x2={119}
 					y2={224}
 					stroke={DIM_COLOR}
 					strokeWidth={0.8}
 				/>
 				<line
-					x1={182}
+					x1={84}
 					y1={134}
-					x2={182}
+					x2={84}
 					y2={224}
 					stroke={DIM_COLOR}
 					strokeWidth={1}
 				/>
 				<text
-					x={190}
-					y={178}
-					textAnchor="start"
+					x={78}
+					y={174}
+					textAnchor="end"
 					fontSize={9.5}
 					fontWeight={600}
 					fill={DIM_COLOR}
@@ -477,73 +460,82 @@ function RailRabbetDetailSvg({ plan }: { plan: ShutterPlan }) {
 					{botFull}
 				</text>
 				<text
-					x={190}
-					y={189}
-					textAnchor="start"
+					x={78}
+					y={185}
+					textAnchor="end"
 					fontSize={8.5}
 					fill={MUTED_COLOR}
 				>
 					full width
 				</text>
 
-				{/* Rabbet + reduced front face callouts (left side) */}
+				{/* Rabbet + reduced rear face callouts (RIGHT / rear side) */}
 				{isMovable ? (
 					<>
 						<line
-							x1={92}
+							x1={144}
 							y1={134}
-							x2={119}
+							x2={192}
 							y2={134}
 							stroke={DIM_COLOR}
 							strokeWidth={0.8}
 						/>
 						<line
-							x1={92}
+							x1={161}
 							y1={156}
-							x2={119}
+							x2={192}
 							y2={156}
 							stroke={DIM_COLOR}
 							strokeWidth={0.8}
 						/>
 						<line
-							x1={98}
+							x1={186}
 							y1={134}
-							x2={98}
+							x2={186}
 							y2={156}
 							stroke={DIM_COLOR}
 							strokeWidth={1}
 						/>
 						<text
-							x={92}
-							y={148}
-							textAnchor="end"
+							x={193}
+							y={143}
+							textAnchor="start"
 							fontSize={9}
 							fontWeight={600}
 							fill="#374151"
 						>
-							5/16&quot; rabbet
+							5/16&quot;
+						</text>
+						<text
+							x={193}
+							y={153}
+							textAnchor="start"
+							fontSize={8.5}
+							fill="#374151"
+						>
+							rabbet
 						</text>
 
 						<line
-							x1={92}
+							x1={161}
 							y1={224}
-							x2={119}
+							x2={192}
 							y2={224}
 							stroke={DIM_COLOR}
 							strokeWidth={0.8}
 						/>
 						<line
-							x1={98}
+							x1={186}
 							y1={156}
-							x2={98}
+							x2={186}
 							y2={224}
 							stroke={DIM_COLOR}
 							strokeWidth={1}
 						/>
 						<text
-							x={92}
-							y={182}
-							textAnchor="end"
+							x={193}
+							y={192}
+							textAnchor="start"
 							fontSize={9.5}
 							fontWeight={600}
 							fill={DIM_COLOR}
@@ -553,9 +545,9 @@ function RailRabbetDetailSvg({ plan }: { plan: ShutterPlan }) {
 					</>
 				) : (
 					<text
-						x={92}
+						x={190}
 						y={180}
-						textAnchor="end"
+						textAnchor="start"
 						fontSize={9}
 						fill={MUTED_COLOR}
 					>
@@ -829,20 +821,20 @@ function JoineryAndJigDetailSvg({ plan }: { plan: ShutterPlan }) {
 					(1&quot; min.)
 				</text>
 
-				{/* Stile with bead profile on right edge */}
+				{/* Stile with routed V-quirk + rounded bead detail (#43503) on front and rear faces */}
 				<path
-					d="M 62 72 L 138 72 Q 144 72 146 77 Q 149 82 149 94 Q 149 106 146 111 Q 144 116 138 116 L 62 116 Z"
+					d="M 62 72 L 130 72 L 134 76 C 138 70 146 70 149 75 L 149 113 C 146 118 138 118 134 112 L 130 116 L 62 116 Z"
 					fill={WOOD_FILL}
 					stroke={WOOD_STROKE}
 					strokeWidth={1.4}
 				/>
-				<text x={102} y={98} textAnchor="middle" fontSize={10} fontWeight={600} fill="#5c4324">
+				<text x={98} y={98} textAnchor="middle" fontSize={10} fontWeight={600} fill="#5c4324">
 					Stile
 				</text>
 
-				{/* Rail with chamfer meeting the bead */}
+				{/* Rail with 45° chamfer corners meeting the stile's flat butt joint */}
 				<path
-					d="M 155 72 L 228 72 L 222 94 L 230 116 L 155 116 L 149 110 L 149 78 Z"
+					d="M 153 72 L 228 72 L 222 94 L 230 116 L 153 116 L 149 112 L 149 76 Z"
 					fill={WOOD_FILL_DARK}
 					stroke={WOOD_STROKE}
 					strokeWidth={1.4}
@@ -865,13 +857,13 @@ function JoineryAndJigDetailSvg({ plan }: { plan: ShutterPlan }) {
 				/>
 
 				{/* Chamfer callout */}
-				<line x1={152} y1={74} x2={132} y2={48} stroke="#374151" strokeWidth={0.9} />
+				<line x1={151} y1={73} x2={132} y2={48} stroke="#374151" strokeWidth={0.9} />
 				<text x={128} y={46} textAnchor="end" fontSize={9} fill="#374151">
 					Chamfer
 				</text>
 
 				{/* Bead detail callout */}
-				<line x1={143} y1={115} x2={122} y2={144} stroke="#374151" strokeWidth={0.9} />
+				<line x1={141} y1={117} x2={122} y2={144} stroke="#374151" strokeWidth={0.9} />
 				<text x={118} y={148} textAnchor="end" fontSize={9} fill="#374151">
 					Bead detail (#43503)
 				</text>
