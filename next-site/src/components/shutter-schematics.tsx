@@ -843,18 +843,29 @@ function JoineryAndJigDetailSvg({ plan }: { plan: ShutterPlan }) {
 					Rail
 				</text>
 
-				{/* Hidden dowel indicator */}
-				<rect
-					x={124}
-					y={89}
-					width={50}
-					height={10}
-					rx={2}
-					fill="none"
-					stroke="#6b7280"
-					strokeWidth={1}
-					strokeDasharray="3 2"
-				/>
+				{/* Hidden dowel or integral tenon indicator */}
+				{plan.assembly.joinery === "mortise-tenon" ? (
+					<path
+						d="M 149 87 L 116 87 L 116 101 L 149 101"
+						fill={WOOD_FILL_DARK}
+						fillOpacity={0.5}
+						stroke="#4b5563"
+						strokeWidth={1.1}
+						strokeDasharray="3 2"
+					/>
+				) : (
+					<rect
+						x={124}
+						y={89}
+						width={50}
+						height={10}
+						rx={2}
+						fill="none"
+						stroke="#6b7280"
+						strokeWidth={1}
+						strokeDasharray="3 2"
+					/>
+				)}
 
 				{/* Chamfer callout */}
 				<line x1={151} y1={73} x2={132} y2={48} stroke="#374151" strokeWidth={0.9} />
@@ -868,13 +879,26 @@ function JoineryAndJigDetailSvg({ plan }: { plan: ShutterPlan }) {
 					Bead detail (#43503)
 				</text>
 
-				{/* Dowel joinery note */}
-				<text x={135} y={178} textAnchor="middle" fontSize={9} fill={MUTED_COLOR}>
-					Cut list assumes dowel or loose-tenon joints.
-				</text>
-				<text x={135} y={192} textAnchor="middle" fontSize={9} fill={MUTED_COLOR}>
-					Add tenon length to rails if using mortise &amp; tenon.
-				</text>
+				{/* Joinery note */}
+				{plan.assembly.joinery === "mortise-tenon" ? (
+					<>
+						<text x={135} y={178} textAnchor="middle" fontSize={9} fill={DIM_COLOR} fontWeight={600}>
+							Mortise &amp; tenon active: +{formatSixteenths(plan.assembly.tenonLengthSixteenths)} tenon per end
+						</text>
+						<text x={135} y={192} textAnchor="middle" fontSize={9} fill={MUTED_COLOR}>
+							Rails cut to {formatSixteenths(plan.railLengthSixteenths)} ({formatSixteenths(plan.assembly.railShoulderLengthSixteenths)} shoulder-to-shoulder).
+						</text>
+					</>
+				) : (
+					<>
+						<text x={135} y={178} textAnchor="middle" fontSize={9} fill={MUTED_COLOR}>
+							Dowel or loose-tenon joinery selected.
+						</text>
+						<text x={135} y={192} textAnchor="middle" fontSize={9} fill={MUTED_COLOR}>
+							Switch to Mortise &amp; tenon above to add tenon length to rails.
+						</text>
+					</>
+				)}
 			</g>
 
 			{/* Right: Stile Jig Alignment Detail */}

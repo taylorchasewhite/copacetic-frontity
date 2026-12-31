@@ -5,17 +5,21 @@ import {
 	buildWoodshopQuoteLetter,
 	calculateLumberEstimate,
 	calculateShutter,
+	FOLDING_LAYOUTS,
 	formatSixteenths,
 	SHUTTER_GLOSSARY,
 	SHUTTER_LIMITS,
 	WOOD_SPECIES,
 	type ControlArmType,
+	type FoldingLayout,
+	type JoineryType,
 	type LouverSize,
 	type LouverType,
 	type MillingMode,
 	type ShutterPlan,
 	type WoodSpeciesId,
 } from "@/lib/shutter-calc";
+import { FullWindowElevationSvg } from "./shutter-full-elevation";
 import { ShutterSchematics } from "./shutter-schematics";
 
 const LABEL_CLASS = "text-xs font-medium text-primary-600";
@@ -81,7 +85,7 @@ const PRESETS: Array<{
 	},
 ];
 
-type BlueprintView = "both" | "front" | "side";
+type BlueprintView = "both" | "front" | "side" | "full";
 type GlossaryKey = keyof typeof SHUTTER_GLOSSARY;
 
 function InfoTip({ termKey }: { termKey: GlossaryKey }) {
@@ -652,7 +656,14 @@ export function ShutterCalculator() {
 	const [heightSixteenths, setHeightSixteenths] = useState<number>(36 * 16 + 1); // 36-1/16"
 	const [widthSixteenths, setWidthSixteenths] = useState<number>(24 * 16); // 24"
 	const [panelCount, setPanelCount] = useState<number>(1);
+	const [foldingLayout, setFoldingLayout] =
+		useState<FoldingLayout>("single-left");
+	const [centerMeetingRabbet, setCenterMeetingRabbet] = useState<boolean>(true);
+	const [joinery, setJoinery] = useState<JoineryType>("dowel");
+	const [tenonLengthSixteenths, setTenonLengthSixteenths] =
+		useState<number>(12); // 3/4"
 	const [tiltDeg, setTiltDeg] = useState<number>(25);
+	const [foldPercent, setFoldPercent] = useState<number>(0);
 	const [viewMode, setViewMode] = useState<BlueprintView>("both");
 	const [copied, setCopied] = useState<boolean>(false);
 	const [speciesId, setSpeciesId] = useState<WoodSpeciesId>("basswood");
@@ -669,6 +680,10 @@ export function ShutterCalculator() {
 				heightSixteenths,
 				widthSixteenths,
 				panelCount,
+				joinery,
+				tenonLengthSixteenths,
+				foldingLayout,
+				centerMeetingRabbet,
 			}),
 		[
 			louverType,
@@ -677,8 +692,20 @@ export function ShutterCalculator() {
 			heightSixteenths,
 			widthSixteenths,
 			panelCount,
+			joinery,
+			tenonLengthSixteenths,
+			foldingLayout,
+			centerMeetingRabbet,
 		],
 	);
+
+	function selectFoldingLayout(nextLayout: FoldingLayout) {
+		setFoldingLayout(nextLayout);
+		const spec = FOLDING_LAYOUTS.find((l) => l.id === nextLayout);
+		if (spec) {
+			setPanelCount(spec.defaultPanelCount);
+		}
+	}
 
 	const selectedSpecies =
 		WOOD_SPECIES.find((s) => s.id === speciesId) ?? WOOD_SPECIES[0];
@@ -929,12 +956,78 @@ export function ShutterCalculator() {
 							>
 								Side cutaway
 							</button>
+							<button
+								type="button"
+								data-tab-btn={viewMode === "full" ? "active" : "inactive"}
+								onClick={() => setViewMode("full")}
+								className={`pb-1 text-sm font-medium ${
+									viewMode === "full"
+										? "border-b-2 border-[#0091ea] text-[#0091ea]"
+										: "text-primary-600 hover:text-primary-900"
+								}`}
+							>
+								All panels (folding)
+							</button>
 						</div>
 						<span className="text-xs text-primary-500">
-							Live aspect ratio ({(wWhole + wFrac / 16).toFixed(1)} :{" "}
-							{(hWhole + hFrac / 16).toFixed(1)})
+							{viewMode === "full"
+								? `Opening ${formatSixteenths(plan.assembly.totalOpeningWidthSixteenths)} × ${formatSixteenths(plan.input.heightSixteenths)}`
+								: `Live aspect ratio (${(wWhole + wFrac / 16).toFixed(1)} : ${(hWhole + hFrac / 16).toFixed(1)})`}
 						</span>
 					</div>
+
+					{/* Interactive fold slider (when viewing All panels) */}
+					{viewMode === "full" && (
+						<div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+							<label className="flex flex-1 items-center gap-3">
+								<span className={LABEL_CLASS}>Fold open</span>
+								<input
+									type="range"
+									min={0}
+									max={100}
+									step={1}
+									value={foldPercent}
+									onChange={(e) => setFoldPercent(Number(e.target.value))}
+									className="h-1.5 flex-1 accent-[#0091ea]"
+								/>
+								<span className="w-16 text-right text-xs font-medium text-primary-700">
+									{foldPercent === 0
+										? "Closed"
+										: foldPercent === 100
+											? "Open"
+											: `${foldPercent}%`}
+								</span>
+							</label>
+							<div className="flex items-center gap-1.5">
+								<button
+									type="button"
+									data-link-btn
+									onClick={() => setFoldPercent(0)}
+									className="text-xs text-[#0091ea] hover:underline"
+								>
+									Closed
+								</button>
+								<span className="text-primary-300">·</span>
+								<button
+									type="button"
+									data-link-btn
+									onClick={() => setFoldPercent(55)}
+									className="text-xs text-[#0091ea] hover:underline"
+								>
+									Half
+								</button>
+								<span className="text-primary-300">·</span>
+								<button
+									type="button"
+									data-link-btn
+									onClick={() => setFoldPercent(100)}
+									className="text-xs text-[#0091ea] hover:underline"
+								>
+									Folded
+								</button>
+							</div>
+						</div>
+					)}
 
 					{/* Interactive louver tilt slider */}
 					<div className="mt-3 flex flex-wrap items-center justify-between gap-3">
@@ -982,26 +1075,36 @@ export function ShutterCalculator() {
 					</div>
 
 					{/* SVG canvas */}
-					<div className="mt-4 grid grid-cols-1 items-center gap-4 sm:grid-cols-12">
-						{(viewMode === "both" || viewMode === "front") && (
-							<div
-								className={
-									viewMode === "both" ? "sm:col-span-7" : "sm:col-span-12"
-								}
-							>
-								<FrontElevationSvg plan={plan} tiltDeg={tiltDeg} />
-							</div>
-						)}
-						{(viewMode === "both" || viewMode === "side") && (
-							<div
-								className={
-									viewMode === "both" ? "sm:col-span-5" : "sm:col-span-12"
-								}
-							>
-								<SideSectionSvg plan={plan} tiltDeg={tiltDeg} />
-							</div>
-						)}
-					</div>
+					{viewMode === "full" ? (
+						<div className="mt-4">
+							<FullWindowElevationSvg
+								plan={plan}
+								tiltDeg={tiltDeg}
+								foldPercent={foldPercent}
+							/>
+						</div>
+					) : (
+						<div className="mt-4 grid grid-cols-1 items-center gap-4 sm:grid-cols-12">
+							{(viewMode === "both" || viewMode === "front") && (
+								<div
+									className={
+										viewMode === "both" ? "sm:col-span-7" : "sm:col-span-12"
+									}
+								>
+									<FrontElevationSvg plan={plan} tiltDeg={tiltDeg} />
+								</div>
+							)}
+							{(viewMode === "both" || viewMode === "side") && (
+								<div
+									className={
+										viewMode === "both" ? "sm:col-span-5" : "sm:col-span-12"
+									}
+								>
+									<SideSectionSvg plan={plan} tiltDeg={tiltDeg} />
+								</div>
+							)}
+						</div>
+					)}
 				</section>
 
 				{/* Interactive Controls */}
@@ -1219,6 +1322,112 @@ export function ShutterCalculator() {
 									</select>
 								</label>
 							</div>
+						</div>
+
+						{/* Folding layout & hinging */}
+						<div>
+							<div className="flex items-baseline justify-between">
+								<span className={LABEL_CLASS}>Folding layout</span>
+								<button
+									type="button"
+									data-link-btn
+									onClick={() => setViewMode("full")}
+									className="text-xs text-[#0091ea] hover:underline"
+								>
+									Preview all panels
+								</button>
+							</div>
+							<div className="mt-1.5 grid grid-cols-2 gap-1.5">
+								{FOLDING_LAYOUTS.map((opt) => (
+									<button
+										key={opt.id}
+										type="button"
+										aria-pressed={foldingLayout === opt.id}
+										onClick={() => selectFoldingLayout(opt.id)}
+										className={`rounded border px-2 py-1.5 text-left text-xs font-medium ${
+											foldingLayout === opt.id
+												? "border-[#0091ea] bg-[#0091ea]/10 text-[#0068a8]"
+												: "border-primary-200 bg-white text-primary-700 hover:bg-primary-50"
+										}`}
+									>
+										{opt.label}
+									</button>
+								))}
+							</div>
+							{plan.assembly.hasCenterMeeting && (
+								<label className="mt-2 flex items-start gap-2 text-xs text-primary-700">
+									<input
+										type="checkbox"
+										checked={centerMeetingRabbet}
+										onChange={(e) =>
+											setCenterMeetingRabbet(e.target.checked)
+										}
+										className="mt-0.5 accent-[#0091ea]"
+									/>
+									<span>
+										Add 3/8&quot; center-meeting rabbet (+3/16&quot; on 2
+										center stiles to block light){" "}
+										<InfoTip termKey="centerRabbet" />
+									</span>
+								</label>
+							)}
+						</div>
+
+						{/* Frame joinery (dowels vs. mortise & tenon) */}
+						<div>
+							<div className={LABEL_CLASS}>
+								Frame joinery <InfoTip termKey="mortiseTenon" />
+							</div>
+							<div className="mt-1.5 grid grid-cols-2 gap-2">
+								<button
+									type="button"
+									aria-pressed={joinery === "dowel"}
+									onClick={() => setJoinery("dowel")}
+									className={`rounded border px-2.5 py-1.5 text-xs font-medium ${
+										joinery === "dowel"
+											? "border-[#0091ea] bg-[#0091ea]/10 text-[#0068a8]"
+											: "border-primary-200 bg-white text-primary-700 hover:bg-primary-50"
+									}`}
+								>
+									Dowels / loose tenons
+								</button>
+								<button
+									type="button"
+									aria-pressed={joinery === "mortise-tenon"}
+									onClick={() => setJoinery("mortise-tenon")}
+									className={`rounded border px-2.5 py-1.5 text-xs font-medium ${
+										joinery === "mortise-tenon"
+											? "border-[#0091ea] bg-[#0091ea]/10 text-[#0068a8]"
+											: "border-primary-200 bg-white text-primary-700 hover:bg-primary-50"
+									}`}
+								>
+									Mortise &amp; tenon
+								</button>
+							</div>
+							{joinery === "mortise-tenon" && (
+								<div className="mt-2 flex items-center justify-between gap-2">
+									<span className="text-xs text-primary-600">
+										Tenon length (each end)
+									</span>
+									<div className="flex gap-1">
+										{[8, 10, 12, 16].map((len16) => (
+											<button
+												key={len16}
+												type="button"
+												aria-pressed={tenonLengthSixteenths === len16}
+												onClick={() => setTenonLengthSixteenths(len16)}
+												className={`rounded border px-2 py-1 text-xs font-medium ${
+													tenonLengthSixteenths === len16
+														? "border-[#0091ea] bg-[#0091ea]/10 text-[#0068a8]"
+														: "border-primary-200 bg-white text-primary-700 hover:bg-primary-50"
+												}`}
+											>
+												{formatSixteenths(len16)}
+											</button>
+										))}
+									</div>
+								</div>
+							)}
 						</div>
 
 						{/* Panel multiplier */}
@@ -1741,16 +1950,31 @@ export function ShutterCalculator() {
 							</li>
 
 							<li>
-								<strong>Rail &amp; louver length:</strong> Both rails span the
+								<strong>Rail &amp; louver length:</strong> The shoulder-to-shoulder
 								opening between the two{" "}
 								<code>{formatSixteenths(plan.stileWidthSixteenths)}</code>{" "}
-								stiles:{" "}
+								stiles is{" "}
 								<code>
 									{formatSixteenths(plan.input.widthSixteenths)} − 2 ×{" "}
 									{formatSixteenths(plan.stileWidthSixteenths)} ={" "}
-									{formatSixteenths(plan.railLengthSixteenths)}
+									{formatSixteenths(plan.assembly.railShoulderLengthSixteenths)}
 								</code>
 								.{" "}
+								{plan.assembly.joinery === "mortise-tenon" && (
+									<>
+										With mortise &amp; tenon joinery active, we add{" "}
+										<code>
+											2 ×{" "}
+											{formatSixteenths(plan.assembly.tenonLengthSixteenths)}
+										</code>{" "}
+										to the rail cut length →{" "}
+										<strong>
+											{formatSixteenths(plan.railLengthSixteenths)}
+										</strong>
+										, while louvers still derive from the shoulder-to-shoulder
+										opening.{" "}
+									</>
+								)}
 								{plan.input.louverType === "movable" ? (
 									<>
 										Movable louvers subtract <code>1/16&quot;</code> (
@@ -1772,13 +1996,26 @@ export function ShutterCalculator() {
 								) : (
 									<>
 										2-1/2&quot; and 3-1/2&quot; fixed louvers use two fixed pins
-										per end with no shoulder gap, so they match the rail length
-										exactly →{" "}
+										per end with no shoulder gap, so they match the
+										shoulder-to-shoulder opening →{" "}
 										<strong>
 											{formatSixteenths(plan.louverLengthSixteenths)}
 										</strong>
 										.
 									</>
+								)}
+								{plan.assembly.centerMeetingRabbetApplied && (
+									<span className="mt-1 block text-xs text-primary-600">
+										Center-meeting rabbet active: 2 center stiles are milled{" "}
+										<code>3/16&quot;</code> wider (
+										<code>
+											{formatSixteenths(
+												plan.assembly.centerStileWidthSixteenths,
+											)}
+										</code>
+										) so opposing <code>3/8&quot;</code> rabbets overlap cleanly
+										and block light between adjoining panels.
+									</span>
 								)}
 							</li>
 

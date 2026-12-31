@@ -1,6 +1,75 @@
 export type LouverType = "movable" | "fixed";
 export type LouverSize = 1.25 | 2.5 | 3.5;
 export type ControlArmType = "hidden" | "front";
+export type JoineryType = "dowel" | "mortise-tenon";
+export type FoldingLayout =
+	| "single-left"
+	| "single-right"
+	| "center-pair"
+	| "bifold-left"
+	| "bifold-right"
+	| "bifold-center";
+
+export interface FoldingLayoutSpec {
+	id: FoldingLayout;
+	label: string;
+	shortLabel: string;
+	defaultPanelCount: number;
+	hasCenterMeeting: boolean;
+	description: string;
+}
+
+export const FOLDING_LAYOUTS: readonly FoldingLayoutSpec[] = [
+	{
+		id: "single-left",
+		label: "Single (hinged left)",
+		shortLabel: "Single L",
+		defaultPanelCount: 1,
+		hasCenterMeeting: false,
+		description: "One panel hinged on the left jamb, swinging left.",
+	},
+	{
+		id: "single-right",
+		label: "Single (hinged right)",
+		shortLabel: "Single R",
+		defaultPanelCount: 1,
+		hasCenterMeeting: false,
+		description: "One panel hinged on the right jamb, swinging right.",
+	},
+	{
+		id: "center-pair",
+		label: "Center-meeting pair (L | R)",
+		shortLabel: "Pair L | R",
+		defaultPanelCount: 2,
+		hasCenterMeeting: true,
+		description: "Two panels hinged at outer jambs that meet in the center.",
+	},
+	{
+		id: "bifold-left",
+		label: "Bifold left (LL)",
+		shortLabel: "Bifold L",
+		defaultPanelCount: 2,
+		hasCenterMeeting: false,
+		description: "Two panels hinged together that accordion-fold to the left.",
+	},
+	{
+		id: "bifold-right",
+		label: "Bifold right (RR)",
+		shortLabel: "Bifold R",
+		defaultPanelCount: 2,
+		hasCenterMeeting: false,
+		description: "Two panels hinged together that accordion-fold to the right.",
+	},
+	{
+		id: "bifold-center",
+		label: "Split bifold (LL | RR)",
+		shortLabel: "4-panel LL | RR",
+		defaultPanelCount: 4,
+		hasCenterMeeting: true,
+		description:
+			"Four panels in two bifold pairs that fold outward from a center meeting seam.",
+	},
+];
 
 export interface ShutterInput {
 	louverType: LouverType;
@@ -12,6 +81,14 @@ export interface ShutterInput {
 	widthSixteenths: number;
 	/** Number of identical shutter panels (multiplies cut & hardware quantities). */
 	panelCount?: number;
+	/** Stile-to-rail joinery method. Defaults to "dowel". */
+	joinery?: JoineryType;
+	/** Tenon length per end in 1/16" increments (used when joinery is "mortise-tenon"). */
+	tenonLengthSixteenths?: number;
+	/** Multi-panel folding / hinge layout. Defaults to "single-left". */
+	foldingLayout?: FoldingLayout;
+	/** Add 3/8" opposing light-blocking rabbet overlap on center-meeting stiles. */
+	centerMeetingRabbet?: boolean;
 }
 
 export interface CutListItem {
@@ -55,6 +132,18 @@ export interface ShutterPlan {
 	bottomPinOffsetSixteenths: number | null;
 	controlArmLengthSixteenths: number | null;
 	middleRailRecommended: boolean;
+	/** Multi-panel folding, center-rabbet, and joinery summary. */
+	assembly: {
+		foldingLayout: FoldingLayout;
+		hasCenterMeeting: boolean;
+		centerMeetingRabbetApplied: boolean;
+		centerStileWidthSixteenths: number;
+		centerRabbetOverlapSixteenths: number;
+		joinery: JoineryType;
+		tenonLengthSixteenths: number;
+		railShoulderLengthSixteenths: number;
+		totalOpeningWidthSixteenths: number;
+	};
 	/** Diagnostic intermediates for the collapsible "How the math works" section. */
 	math: {
 		minRailAllowanceSixteenths: number;
@@ -136,6 +225,16 @@ export const SHUTTER_GLOSSARY = {
 		term: "Rough vs. S4S (surfaced four sides)",
 		definition:
 			"Rough lumber is cheaper and requires a jointer and planer to mill flat. S4S lumber is already surfaced flat and straight by the woodshop, ready to cut and drill.",
+	},
+	mortiseTenon: {
+		term: "Mortise & tenon vs. dowels",
+		definition:
+			"Rockler's default cut list assumes dowels or loose tenons where rails stop at the stile edge. For integral mortise-and-tenon joinery, each rail must be cut longer by twice the tenon length (one tenon per end), while louver lengths stay unchanged.",
+	},
+	centerRabbet: {
+		term: "Center-meeting rabbet (astragal overlap)",
+		definition:
+			"When two shutters meet in the center of a window, a plain butt seam leaves a light gap. Adding 3/16\" to each of the two center-meeting stiles (3/8\" total overlap) and cutting opposing 3/8\" × 17/32\" rabbets lets them overlap light-tight.",
 	},
 } as const;
 
@@ -228,6 +327,15 @@ export function calculateShutter(rawInput: ShutterInput): ShutterPlan {
 	const louverType: LouverType = rawInput.louverType;
 	const louverSize: LouverSize = rawInput.louverSize;
 	const panelCount = Math.max(1, Math.min(20, Math.round(rawInput.panelCount ?? 1)));
+	const joinery: JoineryType = rawInput.joinery ?? "dowel";
+	const rawTenon = Math.max(0, Math.min(24, Math.round(rawInput.tenonLengthSixteenths ?? 12)));
+	const tenonLengthSixteenths = joinery === "mortise-tenon" ? rawTenon : 0;
+	const foldingLayout: FoldingLayout = rawInput.foldingLayout ?? "single-left";
+	const layoutSpec =
+		FOLDING_LAYOUTS.find((l) => l.id === foldingLayout) ?? FOLDING_LAYOUTS[0];
+	const hasCenterMeeting = layoutSpec.hasCenterMeeting && panelCount >= 2;
+	const centerMeetingRabbetApplied =
+		Boolean(rawInput.centerMeetingRabbet) && hasCenterMeeting;
 
 	// 1-1/4" movable only supports Front control arm; fixed shutters have no control arm.
 	const effectiveControlArm: ControlArmType | null =
@@ -254,7 +362,26 @@ export function calculateShutter(rawInput: ShutterInput): ShutterPlan {
 		Math.floor((heightSixteenths - spec.minRails) / spec.pitch),
 	);
 	const rem = heightSixteenths - louverCount * spec.pitch;
-	const railLength = widthSixteenths - 2 * spec.stileWidth;
+	const railShoulderLength = widthSixteenths - 2 * spec.stileWidth;
+	const railLength = railShoulderLength + 2 * tenonLengthSixteenths;
+	// Center-meeting rabbet adds 3/16" (3/16") to each of the two center-meeting stiles (3/8" total overlap).
+	const centerRabbetOverlapSixteenths = centerMeetingRabbetApplied ? 6 : 0;
+	const centerStileWidthSixteenths =
+		spec.stileWidth + (centerMeetingRabbetApplied ? 3 : 0);
+
+	// Total window opening width per Rockler Measuring Guide:
+	// 1/16" gap at each outer wall jamb (2 × 1/16"), 1/16" at each bifold hinge seam,
+	// 1/8" gap at center if non-rabbeted, or 0" net gap when overlapping 3/8" rabbet is used.
+	const bifoldHingeSeams =
+		foldingLayout === "bifold-center"
+			? 2
+			: foldingLayout === "bifold-left" || foldingLayout === "bifold-right"
+				? 1
+				: 0;
+	const outerJambGaps = 2; // 2 × 1/16"
+	const centerGap = hasCenterMeeting ? (centerMeetingRabbetApplied ? 0 : 2) : 0;
+	const totalOpeningWidthSixteenths =
+		panelCount * widthSixteenths + outerJambGaps + bifoldHingeSeams + centerGap;
 
 	let topRailWidth: number;
 	let bottomRailWidth: number;
@@ -302,14 +429,14 @@ export function calculateShutter(rawInput: ShutterInput): ShutterPlan {
 	let louverLength: number;
 	let louverNote: string;
 	if (louverType === "movable") {
-		louverLength = railLength - 1; // -1/16" for 1/32" nylon pin shoulder on each end
-		louverNote = '1/16" shorter than rails (1/32" pin shoulder per end)';
+		louverLength = railShoulderLength - 1; // -1/16" for 1/32" nylon pin shoulder on each end
+		louverNote = '1/16" shorter than opening between stiles (1/32" pin shoulder per end)';
 	} else if (louverSize === 1.25) {
-		louverLength = railLength + 10; // +5/8" for 5/16" routed mortise into each stile
-		louverNote = '5/8" longer than rails (5/16" mortise into each stile)';
+		louverLength = railShoulderLength + 10; // +5/8" for 5/16" routed mortise into each stile
+		louverNote = '5/8" longer than opening between stiles (5/16" mortise into each stile)';
 	} else {
-		louverLength = railLength;
-		louverNote = "Same length as rails (held with two fixed pins per end)";
+		louverLength = railShoulderLength;
+		louverNote = "Matches opening between stiles (held with two fixed pins per end)";
 	}
 
 	const topPinOffsetSixteenths =
@@ -322,8 +449,39 @@ export function calculateShutter(rawInput: ShutterInput): ShutterPlan {
 			? (louverCount - 1) * spec.pitch + 5 // +5/16"
 			: null;
 
-	const cutList: CutListItem[] = [
-		{
+	const tenonNoteSuffix =
+		tenonLengthSixteenths > 0
+			? ` · includes ${formatSixteenths(tenonLengthSixteenths)} tenon each end (${formatSixteenths(railShoulderLength)} shoulder-to-shoulder)`
+			: "";
+
+	const cutList: CutListItem[] = [];
+
+	if (centerMeetingRabbetApplied) {
+		const standardStileTotal = 2 * panelCount - 2;
+		if (standardStileTotal > 0) {
+			cutList.push({
+				id: "stiles-standard",
+				part: "Standard stiles (hinged & outer)",
+				qtyPerPanel: 2,
+				totalQty: standardStileTotal,
+				thicknessSixteenths: FRAME_THICKNESS_SIXTEENTHS,
+				widthSixteenths: spec.stileWidth,
+				lengthSixteenths: heightSixteenths,
+				note: "5/4 stock; full shutter height",
+			});
+		}
+		cutList.push({
+			id: "stiles-center-rabbet",
+			part: "Center-meeting stiles (rabbeted)",
+			qtyPerPanel: 1,
+			totalQty: 2,
+			thicknessSixteenths: FRAME_THICKNESS_SIXTEENTHS,
+			widthSixteenths: centerStileWidthSixteenths,
+			lengthSixteenths: heightSixteenths,
+			note: '+3/16" each for opposing 3/8" × 17/32" light-blocking rabbet',
+		});
+	} else {
+		cutList.push({
 			id: "stiles",
 			part: "Stiles (left & right)",
 			qtyPerPanel: 2,
@@ -332,7 +490,10 @@ export function calculateShutter(rawInput: ShutterInput): ShutterPlan {
 			widthSixteenths: spec.stileWidth,
 			lengthSixteenths: heightSixteenths,
 			note: "5/4 stock; full shutter height",
-		},
+		});
+	}
+
+	cutList.push(
 		{
 			id: "top-rail",
 			part: "Top rail",
@@ -342,9 +503,9 @@ export function calculateShutter(rawInput: ShutterInput): ShutterPlan {
 			widthSixteenths: topRailWidth,
 			lengthSixteenths: railLength,
 			note:
-				bottomCapped
+				(bottomCapped
 					? "Widened after bottom rail reached its max cap"
-					: "Standard top rail allowance",
+					: "Standard top rail allowance") + tenonNoteSuffix,
 		},
 		{
 			id: "bottom-rail",
@@ -355,9 +516,9 @@ export function calculateShutter(rawInput: ShutterInput): ShutterPlan {
 			widthSixteenths: bottomRailWidth,
 			lengthSixteenths: railLength,
 			note:
-				bottomCapped && spec.bottomCap
+				(bottomCapped && spec.bottomCap
 					? `Capped at ${formatSixteenths(spec.bottomCap)}`
-					: "Absorbs remaining vertical height",
+					: "Absorbs remaining vertical height") + tenonNoteSuffix,
 		},
 		{
 			id: "louvers",
@@ -369,7 +530,7 @@ export function calculateShutter(rawInput: ShutterInput): ShutterPlan {
 			lengthSixteenths: louverLength,
 			note: louverNote,
 		},
-	];
+	);
 
 	if (controlArmLengthSixteenths !== null) {
 		cutList.push({
@@ -578,6 +739,10 @@ export function calculateShutter(rawInput: ShutterInput): ShutterPlan {
 			heightSixteenths,
 			widthSixteenths,
 			panelCount,
+			joinery,
+			tenonLengthSixteenths,
+			foldingLayout,
+			centerMeetingRabbet: centerMeetingRabbetApplied,
 		},
 		effectiveControlArm,
 		louverCount,
@@ -596,6 +761,17 @@ export function calculateShutter(rawInput: ShutterInput): ShutterPlan {
 		controlArmLengthSixteenths,
 		middleRailRecommended:
 			heightSixteenths > SHUTTER_LIMITS.middleRailThresholdInches * 16,
+		assembly: {
+			foldingLayout,
+			hasCenterMeeting,
+			centerMeetingRabbetApplied,
+			centerStileWidthSixteenths,
+			centerRabbetOverlapSixteenths,
+			joinery,
+			tenonLengthSixteenths,
+			railShoulderLengthSixteenths: railShoulderLength,
+			totalOpeningWidthSixteenths,
+		},
 		math: {
 			minRailAllowanceSixteenths: spec.minRails,
 			remainingForRailsSixteenths: rem,
@@ -729,12 +905,15 @@ export function calculateLumberEstimate(
 	wastePercent = 20,
 ): LumberEstimate {
 	const wasteMultiplier = 1 + wastePercent / 100;
-	const stilesQty = 2 * panelCount;
+	const hasCenterRabbet = plan.assembly.centerMeetingRabbetApplied;
+	const centerStilesQty = hasCenterRabbet ? 2 : 0;
+	const standardStilesQty = 2 * panelCount - centerStilesQty;
 	const topRailsQty = panelCount;
 	const bottomRailsQty = panelCount;
 	const louversQty = plan.louverCount * panelCount;
 
 	const stileWidthIn = plan.stileWidthSixteenths / 16;
+	const centerStileWidthIn = plan.assembly.centerStileWidthSixteenths / 16;
 	const stileLenIn = plan.stileLengthSixteenths / 16;
 	const topRailWidthIn = plan.topRailWidthSixteenths / 16;
 	const bottomRailWidthIn = plan.bottomRailWidthSixteenths / 16;
@@ -743,12 +922,15 @@ export function calculateLumberEstimate(
 	const louverLenIn = plan.louverLengthSixteenths / 16;
 
 	// 5/4 rough stock counts as 1.25" thick for board feet
-	const stileNetBf = (stilesQty * 1.25 * stileWidthIn * stileLenIn) / 144;
+	const stileNetBf =
+		(standardStilesQty * 1.25 * stileWidthIn * stileLenIn +
+			centerStilesQty * 1.25 * centerStileWidthIn * stileLenIn) /
+		144;
 	const topRailNetBf = (topRailsQty * 1.25 * topRailWidthIn * railLenIn) / 144;
 	const bottomRailNetBf =
 		(bottomRailsQty * 1.25 * bottomRailWidthIn * railLenIn) / 144;
 
-	const stileNetLf = (stilesQty * stileLenIn) / 12;
+	const stileNetLf = ((standardStilesQty + centerStilesQty) * stileLenIn) / 12;
 	const topRailNetLf = (topRailsQty * railLenIn) / 12;
 	const bottomRailNetLf = (bottomRailsQty * railLenIn) / 12;
 
@@ -772,15 +954,21 @@ export function calculateLumberEstimate(
 	const rows: LumberInventoryRow[] = [
 		{
 			id: "stiles-stock",
-			stockGroup: "Stiles (frame verticals)",
+			stockGroup: hasCenterRabbet
+				? "Stiles (incl. 2 rabbeted center)"
+				: "Stiles (frame verticals)",
 			roughThickness: "5/4 rough",
-			finishedDimensions: `${formatSixteenths(plan.frameThicknessSixteenths)} × ${formatSixteenths(plan.stileWidthSixteenths)} × ${formatSixteenths(plan.stileLengthSixteenths)}`,
-			totalPieces: stilesQty,
+			finishedDimensions: hasCenterRabbet
+				? `${formatSixteenths(plan.frameThicknessSixteenths)} × ${formatSixteenths(plan.stileWidthSixteenths)} / ${formatSixteenths(plan.assembly.centerStileWidthSixteenths)} × ${formatSixteenths(plan.stileLengthSixteenths)}`
+				: `${formatSixteenths(plan.frameThicknessSixteenths)} × ${formatSixteenths(plan.stileWidthSixteenths)} × ${formatSixteenths(plan.stileLengthSixteenths)}`,
+			totalPieces: standardStilesQty + centerStilesQty,
 			netLinearFeet: roundTenth(stileNetLf),
 			orderLinearFeet: roundTenth(stileNetLf * wasteMultiplier),
 			netBoardFeet: roundTenth(stileNetBf),
 			orderBoardFeet: roundTenth(stileNetBf * wasteMultiplier),
-			note: `Needs straight boards at least ${Math.ceil(stileLenIn + 2)}" long`,
+			note: hasCenterRabbet
+				? `2 center stiles cut ${formatSixteenths(plan.assembly.centerStileWidthSixteenths)} wide for 3/8" overlap · min ${Math.ceil(stileLenIn + 2)}" boards`
+				: `Needs straight boards at least ${Math.ceil(stileLenIn + 2)}" long`,
 		},
 		{
 			id: "top-rails-stock",
@@ -878,6 +1066,21 @@ export function buildWoodshopQuoteLetter(
 		? `\nNote: Since these panels are over 48" tall, I may also add 1 middle divider rail per panel (1-1/16" × ${formatSixteenths(plan.topRailWidthSixteenths)} × ${formatSixteenths(plan.railLengthSixteenths)}).`
 		: "";
 
+	const stileLines = plan.assembly.centerMeetingRabbetApplied
+		? [
+				`- Standard stiles: ${2 * panelCount - 2} pcs @ 1-1/16" × ${formatSixteenths(plan.stileWidthSixteenths)} × ${formatSixteenths(plan.stileLengthSixteenths)}`,
+				`- Center-meeting stiles (for 3/8" overlapping rabbet): 2 pcs @ 1-1/16" × ${formatSixteenths(plan.assembly.centerStileWidthSixteenths)} × ${formatSixteenths(plan.stileLengthSixteenths)}`,
+			]
+		: [
+				`- Stiles: ${2 * panelCount} pcs @ 1-1/16" × ${formatSixteenths(plan.stileWidthSixteenths)} × ${formatSixteenths(plan.stileLengthSixteenths)}`,
+			];
+
+	const tenonSuffix =
+		plan.assembly.joinery === "mortise-tenon" &&
+		plan.assembly.tenonLengthSixteenths > 0
+			? ` (includes ${formatSixteenths(plan.assembly.tenonLengthSixteenths)} tenon each end)`
+			: "";
+
 	return [
 		`Subject: Lumber quote request — ${panelCount} custom ${species.name.toLowerCase()} ${panelWord} (${wStr} × ${hStr})`,
 		"",
@@ -891,9 +1094,9 @@ export function buildWoodshopQuoteLetter(
 		`- Total rough lumber estimate: ~${est.totalOrderBoardFeet} board feet`,
 		"",
 		`Finished parts list (${panelCount} ${panelCount === 1 ? "panel" : "panels"} total):`,
-		`- Stiles: ${2 * panelCount} pcs @ 1-1/16" × ${formatSixteenths(plan.stileWidthSixteenths)} × ${formatSixteenths(plan.stileLengthSixteenths)}`,
-		`- Top rails: ${panelCount} pcs @ 1-1/16" × ${formatSixteenths(plan.topRailWidthSixteenths)} × ${formatSixteenths(plan.railLengthSixteenths)}`,
-		`- Bottom rails: ${panelCount} pcs @ 1-1/16" × ${formatSixteenths(plan.bottomRailWidthSixteenths)} × ${formatSixteenths(plan.railLengthSixteenths)}`,
+		...stileLines,
+		`- Top rails: ${panelCount} pcs @ 1-1/16" × ${formatSixteenths(plan.topRailWidthSixteenths)} × ${formatSixteenths(plan.railLengthSixteenths)}${tenonSuffix}`,
+		`- Bottom rails: ${panelCount} pcs @ 1-1/16" × ${formatSixteenths(plan.bottomRailWidthSixteenths)} × ${formatSixteenths(plan.railLengthSixteenths)}${tenonSuffix}`,
 		`- Louvers: ${plan.louverCount * panelCount} pcs @ ${louverThickStr} × ${louverWidthStr} × ${formatSixteenths(plan.louverLengthSixteenths)}${extraMiddleRail}`,
 		"",
 		millingRequest,
