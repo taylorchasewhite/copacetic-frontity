@@ -133,10 +133,15 @@ html[data-mode="vintage"] *::before,
 html[data-mode="vintage"] *::after {
   transition: none !important;
   animation: none !important;
-  transform: none !important;
   filter: none !important;
   backdrop-filter: none !important;
   text-shadow: none !important;
+}
+
+html[data-mode="vintage"] *:not(svg):not(svg *),
+html[data-mode="vintage"] *::before,
+html[data-mode="vintage"] *::after {
+  transform: none !important;
 }
 
 /* Background images / gradients (e.g. hero patterns, accent fills). */
@@ -273,7 +278,7 @@ html[data-mode="vintage"] [data-app-surface="news"] [data-news-panel] {
 }
 
 /* Classic 90s form controls & buttons inside embedded apps */
-html[data-mode="vintage"] [data-app-surface] input:not([type="checkbox"]):not([type="radio"]),
+html[data-mode="vintage"] [data-app-surface] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
 html[data-mode="vintage"] [data-app-surface] select,
 html[data-mode="vintage"] [data-app-surface] textarea {
   background: #ffffff !important;
@@ -320,5 +325,28 @@ html[data-mode="vintage"] [data-app-surface] [data-badge] {
   color: var(--vintage-fg) !important;
   border: 1px solid var(--vintage-rule) !important;
   padding: 1px 6px !important;
+}
+
+/* Classic #ffffe1 tooltip panels and flat sections in shutter calculator */
+html[data-mode="vintage"] [data-app-surface] [data-tooltip-panel] {
+  background: #ffffe1 !important;
+  color: #1a1a1a !important;
+  border: 1px solid #1a1a1a !important;
+}
+
+html[data-mode="vintage"] [data-app-surface="shutter-calculator"] section {
+  background: transparent !important;
+  border: 1px solid var(--vintage-rule) !important;
+}
+
+html[data-mode="vintage"] [data-app-surface="shutter-calculator"] input[type="range"] {
+  accent-color: #0000ee !important;
+}
+
+html[data-mode="vintage"] [data-app-surface="shutter-calculator"] button[aria-pressed="true"] {
+  background: #dedbd0 !important;
+  border-color: #404040 #ffffff #ffffff #404040 !important;
+  box-shadow: inset 1px 1px 0 #808080 !important;
+  font-weight: 700 !important;
 }
 

@@ -4,6 +4,7 @@ import Image from "next/image";
 import { getPageBySlug, getPostBySlug } from "@/lib/wp";
 import { WpHtml } from "@/components/wp-html";
 import { AtariArcade } from "@/components/atari-arcade";
+import { ShutterCalculator } from "@/components/shutter-calculator";
 import { PostCategories } from "@/components/post-categories";
 import { PostProgressBar } from "@/components/post-progress-bar";
 import { PatternHero } from "@/components/pattern-hero";
@@ -69,6 +70,7 @@ export default async function ContentPage({ params }: PageProps) {
   const author = item._embedded?.author?.[0];
   const isPost = item.type === "post";
   const isAtariPost = slug === "atari-2600-homebrew-programming";
+  const isShutterCalculatorPost = slug === "shutter-design-calculator";
 
   // Pull categories and tags from the embedded "wp:term" matrix.
   const termGroups = item._embedded?.["wp:term"] ?? [];
@@ -170,6 +172,7 @@ export default async function ContentPage({ params }: PageProps) {
           <div className={`prose prose-lg max-w-none${isAtariPost ? " overflow-x-auto [&_iframe]:max-w-full [&_.wp-caption]:max-w-full" : ""}`}>
             <WpHtml html={item.content.rendered} />
           </div>
+          {isShutterCalculatorPost && <ShutterCalculator />}
         </article>
       </div>
     </>
