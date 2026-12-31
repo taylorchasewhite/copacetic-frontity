@@ -2,15 +2,21 @@
 
 import { useMemo, useState } from "react";
 import {
+	buildWoodshopQuoteLetter,
+	calculateLumberEstimate,
 	calculateShutter,
 	formatSixteenths,
 	SHUTTER_GLOSSARY,
 	SHUTTER_LIMITS,
+	WOOD_SPECIES,
 	type ControlArmType,
 	type LouverSize,
 	type LouverType,
+	type MillingMode,
 	type ShutterPlan,
+	type WoodSpeciesId,
 } from "@/lib/shutter-calc";
+import { ShutterSchematics } from "./shutter-schematics";
 
 const LABEL_CLASS = "text-xs font-medium text-primary-600";
 
@@ -649,6 +655,10 @@ export function ShutterCalculator() {
 	const [tiltDeg, setTiltDeg] = useState<number>(25);
 	const [viewMode, setViewMode] = useState<BlueprintView>("both");
 	const [copied, setCopied] = useState<boolean>(false);
+	const [speciesId, setSpeciesId] = useState<WoodSpeciesId>("basswood");
+	const [wastePercent, setWastePercent] = useState<number>(20);
+	const [millingMode, setMillingMode] = useState<MillingMode>("rough");
+	const [copiedLetter, setCopiedLetter] = useState<boolean>(false);
 
 	const plan = useMemo(
 		() =>
@@ -668,6 +678,26 @@ export function ShutterCalculator() {
 			widthSixteenths,
 			panelCount,
 		],
+	);
+
+	const selectedSpecies =
+		WOOD_SPECIES.find((s) => s.id === speciesId) ?? WOOD_SPECIES[0];
+
+	const lumberEstimate = useMemo(
+		() => calculateLumberEstimate(plan, panelCount, wastePercent),
+		[plan, panelCount, wastePercent],
+	);
+
+	const quoteLetter = useMemo(
+		() =>
+			buildWoodshopQuoteLetter(
+				plan,
+				panelCount,
+				speciesId,
+				wastePercent,
+				millingMode,
+			),
+		[plan, panelCount, speciesId, wastePercent, millingMode],
 	);
 
 	const hWhole = Math.floor(plan.input.heightSixteenths / 16);
@@ -724,8 +754,22 @@ export function ShutterCalculator() {
 		}
 	}
 
+	async function copyQuoteLetter() {
+		try {
+			await navigator.clipboard.writeText(quoteLetter);
+			setCopiedLetter(true);
+			window.setTimeout(() => setCopiedLetter(false), 2000);
+		} catch {
+			// Ignore clipboard failures in restricted contexts.
+		}
+	}
+
 	const requiredHardware = plan.hardware.filter((h) => h.category === "hardware");
 	const optionalTools = plan.hardware.filter((h) => h.category !== "hardware");
+
+	const quoteSubject = quoteLetter.split("\n")[0]?.replace(/^Subject:\s*/, "") ?? "Lumber quote request";
+	const quoteBody = quoteLetter.split("\n").slice(2).join("\n");
+	const mailtoHref = `mailto:?subject=${encodeURIComponent(quoteSubject)}&body=${encodeURIComponent(quoteBody)}`;
 
 	return (
 		<div data-app-surface="shutter-calculator" className="not-prose my-6 space-y-6">
@@ -748,12 +792,6 @@ export function ShutterCalculator() {
 						</p>
 					</div>
 					<div className="flex flex-wrap items-center gap-2">
-						<span
-							data-badge
-							className="inline-flex items-center rounded-full bg-[#69c300]/15 px-2.5 py-0.5 text-xs font-medium text-[#3b6e00]"
-						>
-							Verified 1:1 with Rockler math
-						</span>
 						<button
 							type="button"
 							onClick={copyCutList}
@@ -1372,6 +1410,238 @@ export function ShutterCalculator() {
 				)}
 			</section>
 
+			{/* Detailed Joinery & Shop Schematics */}
+			<ShutterSchematics
+				plan={plan}
+				rabbetTip={<InfoTip termKey="rabbet" />}
+				beadTip={<InfoTip termKey="beadDetail" />}
+			/>
+
+			{/* Wood & Lumber Ordering Guide + Woodshop Quote Letter */}
+			<section className="rounded-md border border-primary-200 bg-white p-4 md:p-5">
+				<div className="flex flex-wrap items-baseline justify-between gap-2">
+					<div>
+						<h3 className="text-base font-semibold text-primary-900">
+							Lumber order &amp; woodshop quote letter
+						</h3>
+						<p className="mt-0.5 text-xs text-primary-500">
+							Estimated rough stock for {panelCount}{" "}
+							{panelCount === 1 ? "panel" : "panels"} with{" "}
+							{lumberEstimate.wastePercent}% waste allowance{" "}
+							<InfoTip termKey="boardFoot" />
+						</p>
+					</div>
+					<span
+						data-badge
+						className="inline-flex items-center rounded-full bg-primary-100 px-2.5 py-0.5 text-xs font-medium text-primary-800"
+					>
+						{selectedSpecies.finishGrade}
+					</span>
+				</div>
+
+				{/* Species, waste & milling controls */}
+				<div className="mt-4 grid grid-cols-1 gap-4 border-t border-primary-100 pt-4 md:grid-cols-12">
+					<div className="md:col-span-7">
+						<div className={LABEL_CLASS}>Wood species</div>
+						<div className="mt-1.5 flex flex-wrap gap-1.5">
+							{WOOD_SPECIES.map((sp) => (
+								<button
+									key={sp.id}
+									type="button"
+									aria-pressed={speciesId === sp.id}
+									onClick={() => setSpeciesId(sp.id)}
+									className={`rounded border px-2.5 py-1 text-xs font-medium ${
+										speciesId === sp.id
+											? "border-[#0091ea] bg-[#0091ea]/10 text-[#0068a8]"
+											: "border-primary-200 bg-white text-primary-700 hover:bg-primary-50"
+									}`}
+								>
+									{sp.name}
+								</button>
+							))}
+						</div>
+						<p className="mt-2 text-xs text-primary-700">
+							<strong>{selectedSpecies.name}:</strong>{" "}
+							{selectedSpecies.summary}{" "}
+							<span className="text-primary-500">
+								Tip: {selectedSpecies.shopTip}
+							</span>
+						</p>
+					</div>
+
+					<div className="space-y-3 md:col-span-5">
+						<div>
+							<div className={LABEL_CLASS}>Waste allowance</div>
+							<div className="mt-1.5 grid grid-cols-4 gap-1.5">
+								{[15, 20, 25, 30].map((pct) => (
+									<button
+										key={pct}
+										type="button"
+										aria-pressed={wastePercent === pct}
+										onClick={() => setWastePercent(pct)}
+										className={`rounded border px-2 py-1 text-xs font-medium ${
+											wastePercent === pct
+												? "border-[#0091ea] bg-[#0091ea]/10 text-[#0068a8]"
+												: "border-primary-200 bg-white text-primary-700 hover:bg-primary-50"
+										}`}
+									>
+										{pct}%
+									</button>
+								))}
+							</div>
+						</div>
+
+						<div>
+							<div className={LABEL_CLASS}>
+								Milling request <InfoTip termKey="s4s" />
+							</div>
+							<div className="mt-1.5 grid grid-cols-2 gap-1.5">
+								<button
+									type="button"
+									aria-pressed={millingMode === "rough"}
+									onClick={() => setMillingMode("rough")}
+									className={`rounded border px-2.5 py-1 text-xs font-medium ${
+										millingMode === "rough"
+											? "border-[#0091ea] bg-[#0091ea]/10 text-[#0068a8]"
+											: "border-primary-200 bg-white text-primary-700 hover:bg-primary-50"
+									}`}
+								>
+									Rough lumber
+								</button>
+								<button
+									type="button"
+									aria-pressed={millingMode === "s4s"}
+									onClick={() => setMillingMode("s4s")}
+									className={`rounded border px-2.5 py-1 text-xs font-medium ${
+										millingMode === "s4s"
+											? "border-[#0091ea] bg-[#0091ea]/10 text-[#0068a8]"
+											: "border-primary-200 bg-white text-primary-700 hover:bg-primary-50"
+									}`}
+								>
+									S4S / milled by shop
+								</button>
+							</div>
+						</div>
+					</div>
+				</div>
+
+				{/* Flat lumber summary stats */}
+				<div className="mt-4 grid grid-cols-2 gap-4 border-t border-primary-100 pt-4 sm:grid-cols-4">
+					<div>
+						<div className={LABEL_CLASS}>5/4 frame stock</div>
+						<div className="mt-0.5 text-xl font-bold text-primary-900">
+							{lumberEstimate.frameOrderBoardFeet} bf
+						</div>
+						<div className="text-xs text-primary-500">
+							Net {lumberEstimate.frameNetBoardFeet} bf · stiles &amp; rails
+						</div>
+					</div>
+					<div>
+						<div className={LABEL_CLASS}>4/4 louver stock</div>
+						<div className="mt-0.5 text-xl font-bold text-primary-900">
+							{lumberEstimate.louverOrderBoardFeet} bf
+						</div>
+						<div className="text-xs text-primary-500">
+							{lumberEstimate.louverOrderLinearFeet} linear ft @{" "}
+							{formatSixteenths(plan.louverWidthSixteenths)}
+						</div>
+					</div>
+					<div>
+						<div className={LABEL_CLASS}>Total rough order</div>
+						<div className="mt-0.5 text-xl font-bold text-primary-900">
+							{lumberEstimate.totalOrderBoardFeet} bf
+						</div>
+						<div className="text-xs text-primary-500">
+							Includes {lumberEstimate.wastePercent}% waste
+						</div>
+					</div>
+					<div>
+						<div className={LABEL_CLASS}>Pre-milled alternative</div>
+						<div className="mt-0.5 text-xl font-bold text-primary-900">
+							{lumberEstimate.preMilled36BlanksNeeded} sticks
+						</div>
+						<div className="text-xs text-primary-500">
+							36&quot; pre-shaped louver blanks
+						</div>
+					</div>
+				</div>
+
+				{/* Lumber & Parts Inventory Table */}
+				<div className="mt-4 overflow-x-auto border-t border-primary-100 pt-4">
+					<table className="w-full border-collapse text-left text-sm">
+						<thead>
+							<tr className="border-b border-primary-200 text-xs font-medium text-primary-600">
+								<th className="py-2 pr-3">Stock group</th>
+								<th className="py-2 pr-3">Rough stock</th>
+								<th className="py-2 pr-3">Finished size</th>
+								<th className="py-2 pr-3">Pcs</th>
+								<th className="py-2 pr-3">Linear ft</th>
+								<th className="py-2 pr-3">Order bf</th>
+								<th className="py-2">Notes</th>
+							</tr>
+						</thead>
+						<tbody className="divide-y divide-primary-100">
+							{lumberEstimate.rows.map((row) => (
+								<tr key={row.id}>
+									<td className="py-2 pr-3 font-medium text-primary-900">
+										{row.stockGroup}
+									</td>
+									<td className="py-2 pr-3 text-primary-700">
+										{row.roughThickness}
+									</td>
+									<td className="py-2 pr-3 font-mono text-xs text-primary-900">
+										{row.finishedDimensions}
+									</td>
+									<td className="py-2 pr-3 text-primary-800">
+										{row.totalPieces}
+									</td>
+									<td className="py-2 pr-3 text-primary-800">
+										{row.orderLinearFeet} ft
+									</td>
+									<td className="py-2 pr-3 font-semibold text-primary-900">
+										{row.orderBoardFeet} bf
+									</td>
+									<td className="py-2 text-xs text-primary-500">{row.note}</td>
+								</tr>
+							))}
+						</tbody>
+					</table>
+				</div>
+
+				{/* Ready-to-send Woodshop Quote Letter */}
+				<div className="mt-5 border-t border-primary-100 pt-4">
+					<div className="flex flex-wrap items-center justify-between gap-2">
+						<div>
+							<h4 className="text-sm font-semibold text-primary-900">
+								Ready-to-send woodshop quote letter
+							</h4>
+							<p className="text-xs text-primary-500">
+								Copy and email this to a local lumberyard or millwork shop for
+								pricing
+							</p>
+						</div>
+						<div className="flex flex-wrap items-center gap-2">
+							<button
+								type="button"
+								onClick={copyQuoteLetter}
+								className="rounded border border-primary-200 bg-primary-50 px-3 py-1 text-xs font-medium text-primary-800 hover:bg-primary-100"
+							>
+								{copiedLetter ? "Copied quote letter" : "Copy quote letter"}
+							</button>
+							<a
+								href={mailtoHref}
+								className="rounded border border-primary-200 bg-white px-3 py-1 text-xs font-medium text-[#0091ea] hover:bg-primary-50"
+							>
+								Open in email ↗
+							</a>
+						</div>
+					</div>
+					<pre className="mt-3 max-h-80 overflow-y-auto whitespace-pre-wrap rounded border border-primary-200 bg-primary-50/60 p-3.5 font-sans text-xs leading-relaxed text-primary-900">
+						{quoteLetter}
+					</pre>
+				</div>
+			</section>
+
 			{/* Collapsible "How the math works" section (collapsed by default) */}
 			<section className="rounded-md border border-primary-200 bg-white p-4 md:p-5">
 				<details>
@@ -1381,9 +1651,8 @@ export function ShutterCalculator() {
 					<div className="mt-4 space-y-4 border-t border-primary-100 pt-4 text-sm leading-relaxed text-primary-800">
 						<p>
 							Every dimension above is computed in exact{" "}
-							<strong>1/16&quot; integer steps</strong> (so there is zero
-							floating-point rounding drift) and verified against 114 live PDF
-							plans from the{" "}
+							<strong>1/16&quot; integer steps</strong> so there is zero
+							floating-point rounding drift, following the geometry of the{" "}
 							<a
 								href="https://shutters.rockler.com/louver.cfc?method=start&louverType=m&louverSize=2"
 								target="_blank"

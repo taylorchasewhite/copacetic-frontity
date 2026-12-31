@@ -117,6 +117,26 @@ export const SHUTTER_GLOSSARY = {
 		definition:
 			"An extra horizontal rail recommended on panels over 48\" tall to keep the stiles rigid and let you tilt the upper and lower louver banks independently.",
 	},
+	rabbet: {
+		term: "Closing rabbet (5/16\")",
+		definition:
+			"A 5/16\" stepped notch milled along the inner edge of the top and bottom rails so the first and last movable louvers seat flush when closed to block light.",
+	},
+	beadDetail: {
+		term: "Shutter bead & chamfer",
+		definition:
+			"A subtle decorative bead routed along the inner stile edge where it meets the chamfered rail end (Rockler bit #43503). Optional, but hides slight seasonal wood movement.",
+	},
+	boardFoot: {
+		term: "Board foot (bf)",
+		definition:
+			"Standard lumberyard volume unit equal to 144 cubic inches (1\" × 12\" × 12\"). Rough 5/4 stock counts as 1.25\" thick when priced in board feet.",
+	},
+	s4s: {
+		term: "Rough vs. S4S (surfaced four sides)",
+		definition:
+			"Rough lumber is cheaper and requires a jointer and planer to mill flat. S4S lumber is already surfaced flat and straight by the woodshop, ready to cut and drill.",
+	},
 } as const;
 
 interface SizeSpec {
@@ -538,6 +558,18 @@ export function calculateShutter(rawInput: ShutterInput): ShutterPlan {
 		});
 	}
 
+	hardware.push({
+		sku: "43503",
+		name: "Rockler Shutter Bead Router Bit (1/2\" Shank)",
+		category: "bit",
+		qtyPerPanel: null,
+		totalQty: null,
+		packSize: null,
+		packsNeeded: null,
+		note: "Optional bead & chamfer profile on stiles and rails",
+		url: rocklerUrl("43503"),
+	});
+
 	return {
 		input: {
 			louverType,
@@ -577,3 +609,298 @@ export function calculateShutter(rawInput: ShutterInput): ShutterPlan {
 		hardware,
 	};
 }
+
+export type WoodSpeciesId =
+	| "basswood"
+	| "poplar"
+	| "soft-maple"
+	| "cherry"
+	| "white-oak"
+	| "walnut";
+
+export type MillingMode = "rough" | "s4s";
+
+export interface WoodSpeciesInfo {
+	id: WoodSpeciesId;
+	name: string;
+	finishGrade: "Paint-grade" | "Paint or stain" | "Stain / clear finish";
+	summary: string;
+	shopTip: string;
+}
+
+export const WOOD_SPECIES: readonly WoodSpeciesInfo[] = [
+	{
+		id: "basswood",
+		name: "Basswood",
+		finishGrade: "Paint-grade",
+		summary:
+			"Traditional shutter hardwood — very light, straight-grained, and dimensionally stable.",
+		shopTip:
+			"Drill slowly and clear chips often; basswood is stringy and can bind in self-centering bits.",
+	},
+	{
+		id: "poplar",
+		name: "Poplar",
+		finishGrade: "Paint-grade",
+		summary:
+			"Widely stocked at local lumberyards, budget-friendly, and takes primer and enamel smoothly.",
+		shopTip:
+			"Ask for clear, kiln-dried FAS/Select boards with minimal green mineral streaks if using a light finish.",
+	},
+	{
+		id: "soft-maple",
+		name: "Soft Maple",
+		finishGrade: "Paint or stain",
+		summary:
+			"Harder than poplar or basswood with crisp router edges and very little seasonal warp.",
+		shopTip:
+			"Use sharp carbide bits on the louver profile to avoid scorching along dense grain.",
+	},
+	{
+		id: "cherry",
+		name: "American Cherry",
+		finishGrade: "Stain / clear finish",
+		summary:
+			"Warm reddish-brown hardwood that machines cleanly with louver-profiling router bits.",
+		shopTip:
+			"Request sapwood-free heartwood if matching existing trim; cherry darkens naturally with sunlight.",
+	},
+	{
+		id: "white-oak",
+		name: "White Oak",
+		finishGrade: "Stain / clear finish",
+		summary:
+			"Architectural grain and high stiffness — great for taller panels, though noticeably heavier.",
+		shopTip:
+			"Rift-sawn or quartersawn 5/4 stock stays dead flat for long stiles; use sturdy hinges.",
+	},
+	{
+		id: "walnut",
+		name: "Black Walnut",
+		finishGrade: "Stain / clear finish",
+		summary:
+			"Premium dark hardwood that finishes beautifully with oil or clear lacquer.",
+		shopTip:
+			"Order extra waste allowance (25%+) to color-match stiles, rails, and louver blanks from the same flitch.",
+	},
+];
+
+export interface LumberInventoryRow {
+	id: string;
+	stockGroup: string;
+	roughThickness: string;
+	finishedDimensions: string;
+	totalPieces: number;
+	netLinearFeet: number;
+	orderLinearFeet: number;
+	netBoardFeet: number;
+	orderBoardFeet: number;
+	note: string;
+}
+
+export interface LumberEstimate {
+	wastePercent: number;
+	frameNetBoardFeet: number;
+	frameOrderBoardFeet: number;
+	louverNetBoardFeet: number;
+	louverOrderBoardFeet: number;
+	louverNetLinearFeet: number;
+	louverOrderLinearFeet: number;
+	totalOrderBoardFeet: number;
+	preMilled36BlanksNeeded: number;
+	rows: LumberInventoryRow[];
+}
+
+function roundUpHalf(val: number): number {
+	return Math.ceil(val * 2) / 2;
+}
+
+function roundTenth(val: number): number {
+	return Math.round(val * 10) / 10;
+}
+
+/**
+ * Computes rough lumber requirements (5/4 for frames, 4/4 for louvers)
+ * plus linear footage and pre-milled 36" blank alternatives.
+ */
+export function calculateLumberEstimate(
+	plan: ShutterPlan,
+	panelCount: number,
+	wastePercent = 20,
+): LumberEstimate {
+	const wasteMultiplier = 1 + wastePercent / 100;
+	const stilesQty = 2 * panelCount;
+	const topRailsQty = panelCount;
+	const bottomRailsQty = panelCount;
+	const louversQty = plan.louverCount * panelCount;
+
+	const stileWidthIn = plan.stileWidthSixteenths / 16;
+	const stileLenIn = plan.stileLengthSixteenths / 16;
+	const topRailWidthIn = plan.topRailWidthSixteenths / 16;
+	const bottomRailWidthIn = plan.bottomRailWidthSixteenths / 16;
+	const railLenIn = plan.railLengthSixteenths / 16;
+	const louverWidthIn = plan.louverWidthSixteenths / 16;
+	const louverLenIn = plan.louverLengthSixteenths / 16;
+
+	// 5/4 rough stock counts as 1.25" thick for board feet
+	const stileNetBf = (stilesQty * 1.25 * stileWidthIn * stileLenIn) / 144;
+	const topRailNetBf = (topRailsQty * 1.25 * topRailWidthIn * railLenIn) / 144;
+	const bottomRailNetBf =
+		(bottomRailsQty * 1.25 * bottomRailWidthIn * railLenIn) / 144;
+
+	const stileNetLf = (stilesQty * stileLenIn) / 12;
+	const topRailNetLf = (topRailsQty * railLenIn) / 12;
+	const bottomRailNetLf = (bottomRailsQty * railLenIn) / 12;
+
+	const frameNetBf = stileNetBf + topRailNetBf + bottomRailNetBf;
+	const frameOrderBf = roundUpHalf(frameNetBf * wasteMultiplier);
+
+	// 4/4 rough stock (1.0" nominal thickness) for louvers.
+	// Assuming single-thickness planing (1 louver per 4/4 thickness) is conservative;
+	// resawing 4/4 can yield 2 thin blanks if the shop has a bandsaw.
+	const louverNetLf = (louversQty * louverLenIn) / 12;
+	const louverOrderLf = roundTenth(louverNetLf * wasteMultiplier);
+	const louverNetBf = (louversQty * 1.0 * louverWidthIn * louverLenIn) / 144;
+	const louverOrderBf = roundUpHalf(louverNetBf * wasteMultiplier);
+
+	// Pre-milled 36" louver blanks (how many blanks fit per 36" stick with 1/8" kerf)
+	const perStick = Math.max(1, Math.floor(36 / (louverLenIn + 0.125)));
+	const preMilled36BlanksNeeded = Math.ceil(
+		(louversQty / perStick) * (1 + Math.min(wastePercent, 15) / 100),
+	);
+
+	const rows: LumberInventoryRow[] = [
+		{
+			id: "stiles-stock",
+			stockGroup: "Stiles (frame verticals)",
+			roughThickness: "5/4 rough",
+			finishedDimensions: `${formatSixteenths(plan.frameThicknessSixteenths)} × ${formatSixteenths(plan.stileWidthSixteenths)} × ${formatSixteenths(plan.stileLengthSixteenths)}`,
+			totalPieces: stilesQty,
+			netLinearFeet: roundTenth(stileNetLf),
+			orderLinearFeet: roundTenth(stileNetLf * wasteMultiplier),
+			netBoardFeet: roundTenth(stileNetBf),
+			orderBoardFeet: roundTenth(stileNetBf * wasteMultiplier),
+			note: `Needs straight boards at least ${Math.ceil(stileLenIn + 2)}" long`,
+		},
+		{
+			id: "top-rails-stock",
+			stockGroup: "Top rails",
+			roughThickness: "5/4 rough",
+			finishedDimensions: `${formatSixteenths(plan.frameThicknessSixteenths)} × ${formatSixteenths(plan.topRailWidthSixteenths)} × ${formatSixteenths(plan.railLengthSixteenths)}`,
+			totalPieces: topRailsQty,
+			netLinearFeet: roundTenth(topRailNetLf),
+			orderLinearFeet: roundTenth(topRailNetLf * wasteMultiplier),
+			netBoardFeet: roundTenth(topRailNetBf),
+			orderBoardFeet: roundTenth(topRailNetBf * wasteMultiplier),
+			note:
+				plan.input.louverType === "movable"
+					? 'Includes 5/16" closing rabbet'
+					: "Flat inner edge",
+		},
+		{
+			id: "bottom-rails-stock",
+			stockGroup: "Bottom rails",
+			roughThickness: "5/4 rough",
+			finishedDimensions: `${formatSixteenths(plan.frameThicknessSixteenths)} × ${formatSixteenths(plan.bottomRailWidthSixteenths)} × ${formatSixteenths(plan.railLengthSixteenths)}`,
+			totalPieces: bottomRailsQty,
+			netLinearFeet: roundTenth(bottomRailNetLf),
+			orderLinearFeet: roundTenth(bottomRailNetLf * wasteMultiplier),
+			netBoardFeet: roundTenth(bottomRailNetBf),
+			orderBoardFeet: roundTenth(bottomRailNetBf * wasteMultiplier),
+			note:
+				plan.input.louverType === "movable"
+					? 'Includes 5/16" closing rabbet'
+					: "Flat inner edge",
+		},
+		{
+			id: "louvers-stock",
+			stockGroup: `${formatSixteenths(plan.louverWidthSixteenths)} louver blanks`,
+			roughThickness: "4/4 rough (or pre-milled)",
+			finishedDimensions: `${formatSixteenths(plan.louverThicknessSixteenths)} × ${formatSixteenths(plan.louverWidthSixteenths)} × ${formatSixteenths(plan.louverLengthSixteenths)}`,
+			totalPieces: louversQty,
+			netLinearFeet: roundTenth(louverNetLf),
+			orderLinearFeet: louverOrderLf,
+			netBoardFeet: roundTenth(louverNetBf),
+			orderBoardFeet: roundTenth(louverNetBf * wasteMultiplier),
+			note: `Or ~${preMilled36BlanksNeeded} pre-milled 36" louver blanks (${perStick} per stick)`,
+		},
+	];
+
+	return {
+		wastePercent,
+		frameNetBoardFeet: roundTenth(frameNetBf),
+		frameOrderBoardFeet: frameOrderBf,
+		louverNetBoardFeet: roundTenth(louverNetBf),
+		louverOrderBoardFeet: louverOrderBf,
+		louverNetLinearFeet: roundTenth(louverNetLf),
+		louverOrderLinearFeet: louverOrderLf,
+		totalOrderBoardFeet: roundUpHalf(frameOrderBf + louverOrderBf),
+		preMilled36BlanksNeeded,
+		rows,
+	};
+}
+
+/**
+ * Generates a plain-English quote request letter ready to email to a local
+ * lumberyard or millwork / woodshop.
+ */
+export function buildWoodshopQuoteLetter(
+	plan: ShutterPlan,
+	panelCount: number,
+	speciesId: WoodSpeciesId,
+	wastePercent: number,
+	millingMode: MillingMode,
+): string {
+	const species =
+		WOOD_SPECIES.find((s) => s.id === speciesId) ?? WOOD_SPECIES[0];
+	const est = calculateLumberEstimate(plan, panelCount, wastePercent);
+	const panelWord = panelCount === 1 ? "shutter panel" : "shutter panels";
+	const wStr = formatSixteenths(plan.input.widthSixteenths);
+	const hStr = formatSixteenths(plan.input.heightSixteenths);
+	const minStileBoardIn = Math.ceil(plan.stileLengthSixteenths / 16 + 2);
+	const louverThickStr = formatSixteenths(plan.louverThicknessSixteenths);
+	const louverWidthStr = formatSixteenths(plan.louverWidthSixteenths);
+
+	const millingRequest =
+		millingMode === "s4s"
+			? [
+					"Milling / surfacing requested:",
+					`- Please quote S4S (surfaced four sides) stock milled to the finished thicknesses below: 1-1/16" thick for all frame pieces (stiles & rails) and ${louverThickStr} thick × ${louverWidthStr} wide for the louver blanks.`,
+					"- If you also offer custom louver profiling (elliptical edges) or pre-milled louver blanks in this species, please let me know as an option.",
+				].join("\n")
+			: [
+					"Lumber condition requested:",
+					"- Kiln-dried rough lumber (FAS / Select grade, straight and flat). I plan to do the jointing, planing, and louver profiling in my own shop.",
+					`- Please make sure the 5/4 boards for the stiles are clear and straight in lengths of at least ${minStileBoardIn}" (or multiples of that length).`,
+				].join("\n");
+
+	const extraMiddleRail = plan.middleRailRecommended
+		? `\nNote: Since these panels are over 48" tall, I may also add 1 middle divider rail per panel (1-1/16" × ${formatSixteenths(plan.topRailWidthSixteenths)} × ${formatSixteenths(plan.railLengthSixteenths)}).`
+		: "";
+
+	return [
+		`Subject: Lumber quote request — ${panelCount} custom ${species.name.toLowerCase()} ${panelWord} (${wStr} × ${hStr})`,
+		"",
+		"Hi there,",
+		"",
+		`I'm building ${panelCount} custom interior ${plan.input.louverType} louver ${panelWord} (${wStr} wide × ${hStr} tall each) and would love a quote on kiln-dried ${species.name} (${species.finishGrade.toLowerCase()}).`,
+		"",
+		`Estimated lumber order (includes ${wastePercent}% waste allowance):`,
+		`- 5/4 ${species.name} for frames (stiles & rails): ~${est.frameOrderBoardFeet} board feet (net ${est.frameNetBoardFeet} bf)`,
+		`- 4/4 ${species.name} for louvers: ~${est.louverOrderBoardFeet} board feet / ~${est.louverOrderLinearFeet} linear feet at ${louverWidthStr} wide (net ${est.louverNetLinearFeet} lf)`,
+		`- Total rough lumber estimate: ~${est.totalOrderBoardFeet} board feet`,
+		"",
+		`Finished parts list (${panelCount} ${panelCount === 1 ? "panel" : "panels"} total):`,
+		`- Stiles: ${2 * panelCount} pcs @ 1-1/16" × ${formatSixteenths(plan.stileWidthSixteenths)} × ${formatSixteenths(plan.stileLengthSixteenths)}`,
+		`- Top rails: ${panelCount} pcs @ 1-1/16" × ${formatSixteenths(plan.topRailWidthSixteenths)} × ${formatSixteenths(plan.railLengthSixteenths)}`,
+		`- Bottom rails: ${panelCount} pcs @ 1-1/16" × ${formatSixteenths(plan.bottomRailWidthSixteenths)} × ${formatSixteenths(plan.railLengthSixteenths)}`,
+		`- Louvers: ${plan.louverCount * panelCount} pcs @ ${louverThickStr} × ${louverWidthStr} × ${formatSixteenths(plan.louverLengthSixteenths)}${extraMiddleRail}`,
+		"",
+		millingRequest,
+		"",
+		"Could you let me know current pricing per board foot (plus any milling fee if applicable), stock availability, and lead time for pickup?",
+		"",
+		"Thanks so much!",
+	].join("\n");
+}
+
