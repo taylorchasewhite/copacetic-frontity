@@ -8,7 +8,6 @@ import {
 } from "@/lib/shutter-calc";
 
 const WOOD_FILL = "#eedcc2";
-const WOOD_FILL_DARK = "#e2c8a3";
 const WOOD_STROKE = "#8c6d46";
 const DIM_COLOR = "#0091ea";
 const HINGE_FILL = "#64748b";
@@ -71,10 +70,31 @@ export function FullWindowElevationSvg({
 	const topRailPx = Math.max(5, (plan.topRailWidthSixteenths / 16) * scale);
 	const botRailPx = Math.max(5, (plan.bottomRailWidthSixteenths / 16) * scale);
 
-	// Louver shading based on tilt
-	const effectiveTilt = plan.input.louverType === "fixed" ? 35 : tiltDeg;
-	const tiltRad = (Math.abs(effectiveTilt) * Math.PI) / 180;
-	const shadeOpacity = Math.min(0.42, 0.08 + Math.sin(tiltRad) * 0.3);
+	// Exact louver tilt projection matching FrontElevationSvg
+	const louverWidthIn = plan.louverWidthSixteenths / 16;
+	const louverThickIn = plan.louverThicknessSixteenths / 16;
+	const topIn = plan.topRailWidthSixteenths / 16;
+	const pitchIn = plan.louverPitchSixteenths / 16;
+
+	const effectiveAngleDeg = plan.input.louverType === "fixed" ? 35 : tiltDeg;
+	const rad = (effectiveAngleDeg * Math.PI) / 180;
+	const projectedHIn =
+		louverThickIn * Math.cos(rad) + louverWidthIn * Math.abs(Math.sin(rad));
+	const slatHalfPx = Math.max(1.1, (projectedHIn * scale) / 2);
+
+	const tiltFactor = Math.sin(rad);
+	const slatFill =
+		tiltFactor > 0.15
+			? "#f3e3c6"
+			: tiltFactor < -0.15
+				? "#dfc59d"
+				: "#ead4b0";
+	const openingFill = Math.abs(effectiveAngleDeg) < 35 ? "#f4f8fb" : "#e5e7eb";
+	const frontRodShiftPx = (louverWidthIn / 2) * Math.sin(rad) * scale * 0.45;
+	const louverCentersY = Array.from({ length: plan.louverCount }, (_, i) => {
+		const centerIn = topIn + pitchIn / 2 + i * pitchIn;
+		return originY + centerIn * scale;
+	});
 
 	// Fold angle for top-down plan view (0 -> 1.0)
 	const t = Math.max(0, Math.min(1, foldPercent / 100));
@@ -120,8 +140,12 @@ export function FullWindowElevationSvg({
 		return idx < 2 ? "←" : "→";
 	}
 
-	// Top-down plan view geometry (wall sits at y = 296)
-	const planWallY = 296;
+	// Top-down plan view geometry (wall sits at y = 310)
+	const planWallY = 310;
+	const planJambPx = Math.max(
+		10,
+		Math.min(22, (plan.jambClearance.minJambDepthSixteenths / 16) * 6.5),
+	);
 	const planLeftX = originX;
 	const planRightX = originX + totalElevW;
 	const planSegLen = totalElevW / displayPanels;
@@ -341,58 +365,123 @@ export function FullWindowElevationSvg({
 				}
 
 				const innerStile = Math.min(stilePx * foreshorten, drawnW * 0.25);
+				const innerX = drawX + innerStile;
 				const innerW = Math.max(2, drawnW - 2 * innerStile);
 				const innerH = Math.max(4, pH - topRailPx - botRailPx);
-				const louverStep = innerH / plan.louverCount;
+				const louverGapPx =
+					plan.input.louverType === "movable"
+						? Math.max(0.5, (1 / 32) * scale * foreshorten)
+						: 0;
+				const firstCy = louverCentersY[0] ?? originY + topRailPx;
+				const lastCy =
+					louverCentersY[louverCentersY.length - 1] ??
+					originY + pH - botRailPx;
+				const armX = drawX + drawnW / 2;
+				const rodW = Math.max(2.5, scale * 0.36 * foreshorten);
 
 				return (
 					<g key={idx}>
-						{/* Panel frame */}
+						{/* Opening backdrop behind louvers (lighter when tilted open) */}
 						<rect
-							x={drawX}
-							y={originY}
-							width={drawnW}
-							height={pH}
-							fill={WOOD_FILL}
-							stroke={WOOD_STROKE}
-							strokeWidth={1.1}
-						/>
-						{/* Inner opening */}
-						<rect
-							x={drawX + innerStile}
+							x={innerX}
 							y={originY + topRailPx}
 							width={innerW}
 							height={innerH}
-							fill="#f8f2e8"
-							stroke={WOOD_STROKE}
-							strokeWidth={0.7}
+							fill={openingFill}
 						/>
-						{/* Louvers */}
-						{Array.from({ length: plan.louverCount }).map((_, lIdx) => {
-							const ly = originY + topRailPx + lIdx * louverStep;
-							const slatH = Math.max(1.5, louverStep * 0.72);
-							return (
-								<g key={lIdx}>
-									<rect
-										x={drawX + innerStile + 0.5}
-										y={ly + (louverStep - slatH) / 2}
-										width={Math.max(1, innerW - 1)}
-										height={slatH}
-										fill={WOOD_FILL_DARK}
-										stroke={WOOD_STROKE}
-										strokeWidth={0.4}
-									/>
-									<rect
-										x={drawX + innerStile + 0.5}
-										y={ly + (louverStep - slatH) / 2}
-										width={Math.max(1, innerW - 1)}
-										height={slatH * 0.45}
-										fill="#000000"
-										fillOpacity={shadeOpacity}
-									/>
-								</g>
-							);
-						})}
+
+						{/* Louvers with true tilt projection */}
+						{louverCentersY.map((cy, lIdx) => (
+							<g key={lIdx}>
+								<rect
+									x={innerX + louverGapPx}
+									y={cy - slatHalfPx}
+									width={Math.max(1, innerW - louverGapPx * 2)}
+									height={slatHalfPx * 2}
+									fill={slatFill}
+									stroke={WOOD_STROKE}
+									strokeWidth={0.55}
+								/>
+								<line
+									x1={innerX + louverGapPx + 0.5}
+									y1={cy}
+									x2={innerX + innerW - louverGapPx - 0.5}
+									y2={cy}
+									stroke="#b59469"
+									strokeWidth={0.35}
+									strokeDasharray={
+										plan.input.louverType === "movable" ? "none" : "2 2"
+									}
+								/>
+							</g>
+						))}
+
+						{/* Hidden rear control arm (dashed stainless bar behind right edge of louvers) */}
+						{plan.effectiveControlArm === "hidden" &&
+							louverCentersY.length > 0 && (
+								<line
+									x1={innerX + innerW - Math.max(3, innerW * 0.08)}
+									y1={firstCy}
+									x2={innerX + innerW - Math.max(3, innerW * 0.08)}
+									y2={lastCy}
+									stroke="#64748b"
+									strokeWidth={Math.max(1.2, 2 * foreshorten)}
+									strokeDasharray="3 2"
+								/>
+							)}
+
+						{/* Front wood control arm (centered tilt rod shifting with tilt) */}
+						{plan.effectiveControlArm === "front" &&
+							louverCentersY.length > 0 && (
+								<rect
+									x={armX - rodW / 2}
+									y={firstCy - slatHalfPx * 0.4 + frontRodShiftPx}
+									width={rodW}
+									height={Math.max(3, lastCy - firstCy + slatHalfPx * 0.8)}
+									fill="#d8b989"
+									stroke="#785a32"
+									strokeWidth={0.7}
+								/>
+							)}
+
+						{/* Frame: Top & bottom rails (drawn over louvers/rod so ends tuck cleanly) */}
+						<rect
+							x={innerX}
+							y={originY}
+							width={innerW}
+							height={topRailPx}
+							fill="#e6cca3"
+							stroke="#6f5230"
+							strokeWidth={0.95}
+						/>
+						<rect
+							x={innerX}
+							y={originY + pH - botRailPx}
+							width={innerW}
+							height={botRailPx}
+							fill="#e6cca3"
+							stroke="#6f5230"
+							strokeWidth={0.95}
+						/>
+						{/* Frame: Left & right stiles */}
+						<rect
+							x={drawX}
+							y={originY}
+							width={innerStile}
+							height={pH}
+							fill={WOOD_FILL}
+							stroke="#6f5230"
+							strokeWidth={0.95}
+						/>
+						<rect
+							x={drawX + drawnW - innerStile}
+							y={originY}
+							width={innerStile}
+							height={pH}
+							fill={WOOD_FILL}
+							stroke="#6f5230"
+							strokeWidth={0.95}
+						/>
 
 						{/* Subtle panel fold direction indicator */}
 						<text
@@ -408,6 +497,31 @@ export function FullWindowElevationSvg({
 					</g>
 				);
 			})}
+
+			{/* Middle rail advisory dashed band when H > 48" */}
+			{plan.middleRailRecommended && (
+				<g>
+					<line
+						x1={originX - 8}
+						y1={originY + pH / 2}
+						x2={originX + totalElevW + 8}
+						y2={originY + pH / 2}
+						stroke="#f4c100"
+						strokeWidth={2}
+						strokeDasharray="5 3"
+					/>
+					<text
+						x={originX + totalElevW + 12}
+						y={originY + pH / 2 + 3}
+						textAnchor="start"
+						fontSize={8}
+						fontWeight={600}
+						fill="#92400e"
+					>
+						Mid rail
+					</text>
+				</g>
+			)}
 
 			{/* Wall hinge knuckles */}
 			{hasLeftWallHinge && (
@@ -482,35 +596,52 @@ export function FullWindowElevationSvg({
 				Top-down folding plan (looking down into room)
 			</text>
 
-			{/* Wall jambs on left & right of opening */}
+			{/* Wall jambs on left & right of opening (depth = required jamb depth) */}
 			<rect
 				x={36}
-				y={planWallY - 6}
+				y={planWallY - planJambPx}
 				width={Math.max(12, planLeftX - 36)}
-				height={12}
+				height={planJambPx + 4}
 				fill="#e5e7eb"
 				stroke="#9ca3af"
 				strokeWidth={1}
 			/>
 			<rect
 				x={planRightX}
-				y={planWallY - 6}
+				y={planWallY - planJambPx}
 				width={Math.max(12, 524 - planRightX)}
-				height={12}
+				height={planJambPx + 4}
 				fill="#e5e7eb"
 				stroke="#9ca3af"
 				strokeWidth={1}
 			/>
-			{/* Window sill line */}
+			{/* Window glass / rear clearance plane */}
+			<rect
+				x={planLeftX}
+				y={planWallY - planJambPx}
+				width={totalElevW}
+				height={3}
+				fill="#bae6fd"
+			/>
 			<line
 				x1={planLeftX}
-				y1={planWallY - 6}
+				y1={planWallY - planJambPx}
 				x2={planRightX}
-				y2={planWallY - 6}
-				stroke="#cbd5e1"
+				y2={planWallY - planJambPx}
+				stroke="#0284c7"
 				strokeWidth={1}
-				strokeDasharray="3 3"
+				strokeDasharray="4 2"
 			/>
+			<text
+				x={280}
+				y={planWallY - planJambPx - 3}
+				textAnchor="middle"
+				fontSize={8}
+				fontWeight={600}
+				fill="#0369a1"
+			>
+				Min jamb depth: {formatSixteenths(plan.jambClearance.minJambDepthSixteenths)} (for {formatSixteenths(plan.louverWidthSixteenths)} louvers)
+			</text>
 
 			{/* Swing clearance arcs */}
 			{(layout === "single-left" || layout === "center-pair") && (

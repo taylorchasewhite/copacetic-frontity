@@ -468,13 +468,16 @@ function SideSectionSvg({
 	const totalIn = topIn + shownCount * pitchIn + 1.2;
 	const pxPerIn = Math.min(38, 360 / totalIn);
 
-	const vbW = 210;
-	const vbH = Math.max(260, totalIn * pxPerIn + 64);
-	const frameX = 88;
+	const frameX = 84;
 	const frameW = frameThickIn * pxPerIn;
-	const y0 = 34;
+	const y0 = 42;
 	const topPx = topIn * pxPerIn;
 	const pitchPx = pitchIn * pxPerIn;
+
+	const minJambDepthIn = plan.jambClearance.minJambDepthSixteenths / 16;
+	const jambGlassX = frameX + minJambDepthIn * pxPerIn;
+	const vbW = Math.max(225, Math.ceil(jambGlassX + 28));
+	const vbH = Math.max(270, totalIn * pxPerIn + 74);
 
 	const effectiveAngleDeg = plan.input.louverType === "fixed" ? 35 : tiltDeg;
 	const rad = (effectiveAngleDeg * Math.PI) / 180;
@@ -503,17 +506,70 @@ function SideSectionSvg({
 			aria-label={`Side cross-section showing ${formatSixteenths(plan.louverWidthSixteenths)} louvers spaced at ${formatSixteenths(plan.louverPitchSixteenths)} pitch tilted at ${effectiveAngleDeg} degrees`}
 		>
 			{/* Labels: Front vs Rear */}
-			<text x={frameX - 36} y={20} fontSize="10" fill="#64748b" textAnchor="middle">
+			<text x={frameX - 34} y={16} fontSize="10" fill="#64748b" textAnchor="middle">
 				Front
 			</text>
 			<text
-				x={frameX + frameW + 36}
-				y={20}
+				x={frameX + frameW + 34}
+				y={16}
 				fontSize="10"
 				fill="#64748b"
 				textAnchor="middle"
 			>
-				Rear
+				Rear (window)
+			</text>
+
+			{/* Minimum inside-mount window jamb depth callout */}
+			<g stroke="#0091ea" strokeWidth="1" fill="#0091ea" fontSize="9.5">
+				<line x1={frameX} y1={24} x2={frameX} y2={38} />
+				<line x1={jambGlassX} y1={24} x2={jambGlassX} y2={38} />
+				<line x1={frameX} y1={30} x2={jambGlassX} y2={30} />
+				<rect
+					x={(frameX + jambGlassX) / 2 - 42}
+					y={22}
+					width={84}
+					height={13}
+					fill="#ffffff"
+					stroke="none"
+				/>
+				<text
+					x={(frameX + jambGlassX) / 2}
+					y={32}
+					textAnchor="middle"
+					fontWeight="600"
+					stroke="none"
+				>
+					Jamb ≥ {formatSixteenths(plan.jambClearance.minJambDepthSixteenths)}
+				</text>
+			</g>
+
+			{/* Window glass / sash clearance plane */}
+			<rect
+				x={jambGlassX}
+				y={y0}
+				width={5}
+				height={vbH - y0 - 30}
+				fill="#bae6fd"
+				fillOpacity={0.65}
+			/>
+			<line
+				x1={jambGlassX}
+				y1={y0}
+				x2={jambGlassX}
+				y2={vbH - 30}
+				stroke="#0284c7"
+				strokeWidth="1.2"
+				strokeDasharray="4 2"
+			/>
+			<text
+				x={jambGlassX + 12}
+				y={y0 + (vbH - y0 - 30) / 2}
+				textAnchor="middle"
+				fontSize="9"
+				fill="#0369a1"
+				transform={`rotate(-90 ${jambGlassX + 12} ${y0 + (vbH - y0 - 30) / 2})`}
+			>
+				Window glass / sash
 			</text>
 
 			{/* Stile outline (background reference) */}
@@ -837,7 +893,7 @@ export function ShutterCalculator() {
 				</div>
 
 				{/* Key flat stats */}
-				<div className="mt-4 grid grid-cols-2 gap-4 border-t border-primary-100 pt-4 sm:grid-cols-4">
+				<div className="mt-4 grid grid-cols-2 gap-4 border-t border-primary-100 pt-4 sm:grid-cols-5">
 					<div>
 						<div className={LABEL_CLASS}>
 							Louvers <InfoTip termKey="pitch" />
@@ -894,6 +950,19 @@ export function ShutterCalculator() {
 							{plan.controlArmLengthSixteenths !== null
 								? "Stainless bar length"
 								: `2 × ${formatSixteenths(plan.stileLengthSixteenths)} tall`}
+						</div>
+					</div>
+					<div>
+						<div className={LABEL_CLASS}>
+							Min jamb depth <InfoTip termKey="jambDepth" />
+						</div>
+						<div className="mt-0.5 text-2xl font-bold text-primary-900">
+							{formatSixteenths(plan.jambClearance.minJambDepthSixteenths)}
+						</div>
+						<div className="text-xs text-primary-500">
+							{plan.jambClearance.rearProjectionSixteenths > 0
+								? `+${formatSixteenths(plan.jambClearance.rearProjectionSixteenths)} behind frame`
+								: "Fits inside frame"}
 						</div>
 					</div>
 				</div>

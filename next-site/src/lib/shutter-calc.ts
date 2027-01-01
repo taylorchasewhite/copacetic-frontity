@@ -154,6 +154,14 @@ export interface ShutterPlan {
 		fixedTopOffsetApplied: boolean;
 		fixedTopQuirkDropApplied: boolean;
 	};
+	jambClearance: {
+		/** How far the open louver (+ hidden bar if used) extends behind the rear face of the 1-1/16" stile */
+		rearProjectionSixteenths: number;
+		/** Minimum inside-mount window jamb/frame depth from front of shutter to window glass or locks */
+		minJambDepthSixteenths: number;
+		/** Air clearance included behind the louver/bar (1/4") */
+		glassClearanceSixteenths: number;
+	};
 	cutList: CutListItem[];
 	hardware: HardwareItem[];
 }
@@ -235,6 +243,11 @@ export const SHUTTER_GLOSSARY = {
 		term: "Center-meeting rabbet (astragal overlap)",
 		definition:
 			"When two shutters meet in the center of a window, a plain butt seam leaves a light gap. Adding 3/16\" to each of the two center-meeting stiles (3/8\" total overlap) and cutting opposing 3/8\" × 17/32\" rabbets lets them overlap light-tight.",
+	},
+	jambDepth: {
+		term: "Minimum window jamb depth",
+		definition:
+			"The inside-mount depth needed from the front of the shutter frame to the window glass, sash, or lock so louvers can swing wide open (0°) without hitting anything. Includes the 1-1/16\" frame, rear louver swing, rear hidden bar if selected, and 1/4\" breathing clearance. If your window jamb is shallower, use an outside-mount L-frame or Z-frame.",
 	},
 } as const;
 
@@ -731,6 +744,25 @@ export function calculateShutter(rawInput: ShutterInput): ShutterPlan {
 		url: rocklerUrl("43503"),
 	});
 
+	// Minimum inside-mount window jamb/frame depth based on louver width, tilt, and rear control arm
+	const halfFrameIn = FRAME_THICKNESS_SIXTEENTHS / 32; // 17/32"
+	const halfLouverIn = spec.louverWidth / 32;
+	const rearSwingFromCenterIn =
+		louverType === "movable"
+			? halfLouverIn
+			: halfLouverIn * Math.cos((35 * Math.PI) / 180);
+	const hiddenBarAllowanceIn = effectiveControlArm === "hidden" ? 0.25 : 0;
+	const rearProjectionIn = Math.max(
+		0,
+		rearSwingFromCenterIn + hiddenBarAllowanceIn - halfFrameIn,
+	);
+	const glassClearanceSixteenths = 4; // 1/4" breathing clearance to glass/locks
+	const rearProjectionSixteenths = Math.ceil(rearProjectionIn * 16);
+	const minJambDepthSixteenths =
+		FRAME_THICKNESS_SIXTEENTHS +
+		rearProjectionSixteenths +
+		glassClearanceSixteenths;
+
 	return {
 		input: {
 			louverType,
@@ -780,6 +812,11 @@ export function calculateShutter(rawInput: ShutterInput): ShutterPlan {
 			movableTopBaseSixteenths: spec.movableTopBase,
 			fixedTopOffsetApplied,
 			fixedTopQuirkDropApplied,
+		},
+		jambClearance: {
+			rearProjectionSixteenths,
+			minJambDepthSixteenths,
+			glassClearanceSixteenths,
 		},
 		cutList,
 		hardware,
